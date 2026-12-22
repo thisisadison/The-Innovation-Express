@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: innovation_express
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d innovation_express"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web inbox UI -> http://localhost:8025
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      COOKIE_SECURE: "false" # Set to "true" behind HTTPS / Caddy
+      DATABASE_DRIVER: pg
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/innovation_express
+      EMAIL_PROVIDER: mailpit
+      EMAIL_FROM: "The Innovation Express <noreply@the-innovation.org>"
+      EMAIL_DAILY_QUOTA: "90"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      STORAGE_PROVIDER: local
+      LOCAL_UPLOAD_DIR: /app/data/uploads
+      AUTH_PEPPER: ${AUTH_PEPPER:-change-me-in-production-random-32-chars}
+    volumes:
+      - uploads:/app/data/uploads
+
+volumes:
+  pgdata:
+  uploads:
