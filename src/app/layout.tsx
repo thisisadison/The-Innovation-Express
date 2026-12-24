@@ -7,8 +7,13 @@ export const metadata: Metadata = {
   description:
     "Institutional-email-verified fast-track research paper submission portal for The Innovation journal family.",
   icons: {
-    icon: "/innovation-express-logo.png",
-    apple: "/innovation-express-logo.png",
+    icon: [
+      { url: "/assets/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/assets/favicon-64.png", sizes: "64x64", type: "image/png" },
+    ],
+    apple: [
+      { url: "/assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
 };
 

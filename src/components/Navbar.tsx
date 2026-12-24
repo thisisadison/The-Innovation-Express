@@ -54,11 +54,13 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <img
-              src="/innovation-express-logo.png"
-              alt="The Innovation Express"
-              className="h-9 w-9 rounded-lg object-cover shadow-sm"
-            />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+              <img
+                src="/assets/logo-mark.png"
+                alt="The Innovation Express"
+                className="block h-9 w-auto"
+              />
+            </div>
             <div className="leading-tight">
               <span className="block text-sm font-bold tracking-tight text-navy-900">
                 The Innovation
