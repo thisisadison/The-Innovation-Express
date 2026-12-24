@@ -30,6 +30,13 @@ export function canSubmitFastTrack(
   return isEditorOrAdmin(user.role) || user.domainStatus === "APPROVED";
 }
 
+/**
+ * Only EDITOR and ADMIN roles may purge manuscript files or delete submissions.
+ */
+export function canDeleteSubmission(role: UserRole): boolean {
+  return isEditorOrAdmin(role);
+}
+
 export async function requireApiUser(): Promise<
   { user: SessionUser; error: null } | { user: null; error: NextResponse }
 > {

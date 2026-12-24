@@ -12,6 +12,7 @@ import {
   MailCheck,
   ShieldCheck,
 } from "lucide-react";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 interface DomainCheckResult {
   tier: "ALLOW" | "PENDING_REVIEW" | "BLOCK";
@@ -38,6 +39,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function checkDomainLive(value: string) {
     if (!value.includes("@") || !value.split("@")[1]?.includes(".")) {
@@ -74,7 +76,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstileToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -248,6 +250,8 @@ export default function RegisterPage() {
                 </div>
               </div>
             )}
+
+            <TurnstileWidget onToken={setTurnstileToken} />
 
             <button
               type="submit"

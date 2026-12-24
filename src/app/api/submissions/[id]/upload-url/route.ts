@@ -8,7 +8,10 @@ import {
   generateManuscriptKey,
   getStorageProviderName,
 } from "@/lib/storage/provider";
-import { validateManuscriptMeta } from "@/lib/storage/validation";
+import {
+  getMaxManuscriptSizeBytes,
+  validateManuscriptMeta,
+} from "@/lib/storage/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +55,12 @@ export async function POST(
     );
   }
 
+  const provider = getStorageProviderName();
+  const maxSizeBytes = getMaxManuscriptSizeBytes(provider);
   const meta = validateManuscriptMeta(
     parsed.data.filename,
-    parsed.data.sizeBytes
+    parsed.data.sizeBytes,
+    maxSizeBytes
   );
   if (!meta.ok || !meta.extension || !meta.mime || !meta.safeFilename) {
     return NextResponse.json({ error: meta.error }, { status: 400 });
@@ -80,11 +86,11 @@ export async function POST(
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
-    const provider = getStorageProviderName();
-    if (provider === "local") {
+    if (provider === "local" || provider === "cloudflare-kv") {
       return NextResponse.json({
-        mode: "local",
+        mode: provider,
         uploadEndpoint: `/api/submissions/${id}/upload`,
+        maxSizeBytes,
       });
     }
 

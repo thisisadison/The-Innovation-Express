@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAccessSubmission,
+  canDeleteSubmission,
   canSubmitFastTrack,
   hasRole,
   isAdmin,
@@ -39,6 +40,12 @@ describe("RBAC and anti-IDOR guards", () => {
     expect(
       canSubmitFastTrack({ role: "EDITOR", domainStatus: "PENDING_REVIEW" })
     ).toBe(true);
+  });
+
+  it("allows only EDITOR and ADMIN to delete submissions or purge files", () => {
+    expect(canDeleteSubmission("AUTHOR")).toBe(false);
+    expect(canDeleteSubmission("EDITOR")).toBe(true);
+    expect(canDeleteSubmission("ADMIN")).toBe(true);
   });
 });
 

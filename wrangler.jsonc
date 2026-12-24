@@ -2,22 +2,38 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "innovation-express",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2025-03-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "innovation-express"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "MANUSCRIPTS_KV",
+      "id": "37f2ec06645746dc8e392aa429fc71da"
+    }
+  ],
   "vars": {
     "DATABASE_DRIVER": "neon",
-    "STORAGE_PROVIDER": "s3",
-    "EMAIL_PROVIDER": "resend",
-    "EMAIL_DAILY_QUOTA": "90"
+    "STORAGE_PROVIDER": "cloudflare-kv",
+    "EMAIL_PROVIDER": "brevo",
+    "EMAIL_DAILY_QUOTA": "250",
+    "EMAIL_FROM": "The Innovation Express <thisisadison@gmail.com>"
   }
-  // Configure secrets via `wrangler secret put <NAME>`:
-  //   DATABASE_URL
-  //   RESEND_API_KEY (or BREVO_API_KEY)
-  //   S3_BUCKET, S3_REGION, S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
-  //   AUTH_PEPPER
-  //   TURNSTILE_SECRET_KEY (optional)
+  // Configure secrets via `npx wrangler secret put <NAME>`:
+  //   DATABASE_URL          (your Neon POOLED -pooler URL)
+  //   BREVO_API_KEY         (or RESEND_API_KEY if EMAIL_PROVIDER=resend)
+  //   AUTH_PEPPER           (output of `openssl rand -hex 32`)
+  //   TURNSTILE_SECRET_KEY  (optional)
+  //
+  // Later, if you upgrade to R2 / S3 storage:
+  //   Change STORAGE_PROVIDER to "s3" and add S3_BUCKET, S3_REGION,
+  //   S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY.
 }

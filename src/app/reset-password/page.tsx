@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { KeyRound, Loader2 } from "lucide-react";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export default function ResetPasswordPage() {
   const [step, setStep] = useState<"request" | "confirm" | "done">("request");
@@ -12,6 +13,7 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function handleRequest(e: FormEvent) {
     e.preventDefault();
@@ -21,7 +23,7 @@ export default function ResetPasswordPage() {
       const res = await fetch("/api/auth/request-reset", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstileToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -97,6 +99,7 @@ export default function ResetPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+            <TurnstileWidget onToken={setTurnstileToken} />
             <button type="submit" disabled={loading} className="btn-primary w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Send Reset Code

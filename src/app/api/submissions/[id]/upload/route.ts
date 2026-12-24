@@ -5,9 +5,11 @@ import { canAccessSubmission, requireApiUser } from "@/lib/auth/guards";
 import {
   generateManuscriptKey,
   getStorageProviderName,
+  saveCloudflareKvObject,
   saveLocalObject,
 } from "@/lib/storage/provider";
 import {
+  getMaxManuscriptSizeBytes,
   validateMagicBytes,
   validateManuscriptMeta,
 } from "@/lib/storage/validation";
@@ -30,7 +32,8 @@ export async function POST(
     return NextResponse.json({ error: "Invalid submission ID." }, { status: 400 });
   }
 
-  if (getStorageProviderName() !== "local") {
+  const provider = getStorageProviderName();
+  if (provider !== "local" && provider !== "cloudflare-kv") {
     return NextResponse.json(
       { error: "Use /upload-url for direct S3/R2 uploads." },
       { status: 400 }
@@ -62,7 +65,8 @@ export async function POST(
       return NextResponse.json({ error: "No file uploaded." }, { status: 400 });
     }
 
-    const meta = validateManuscriptMeta(file.name, file.size);
+    const maxSizeBytes = getMaxManuscriptSizeBytes(provider);
+    const meta = validateManuscriptMeta(file.name, file.size, maxSizeBytes);
     if (!meta.ok || !meta.extension || !meta.mime || !meta.safeFilename) {
       return NextResponse.json({ error: meta.error }, { status: 400 });
     }
@@ -74,7 +78,11 @@ export async function POST(
     }
 
     const key = generateManuscriptKey(id, meta.extension);
-    await saveLocalObject(key, bytes);
+    if (provider === "cloudflare-kv") {
+      await saveCloudflareKvObject(key, bytes);
+    } else {
+      await saveLocalObject(key, bytes);
+    }
 
     await db
       .update(schema.submissions)
@@ -95,7 +103,7 @@ export async function POST(
       metadata: {
         filename: meta.safeFilename,
         sizeBytes: bytes.byteLength,
-        storage: "local",
+        storage: provider,
       },
     });
 

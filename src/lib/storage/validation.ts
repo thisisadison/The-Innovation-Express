@@ -1,4 +1,11 @@
-export const MAX_MANUSCRIPT_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
+export const MAX_MANUSCRIPT_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB (local / S3 / R2)
+export const MAX_KV_MANUSCRIPT_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB (Cloudflare Workers KV free tier)
+
+export function getMaxManuscriptSizeBytes(provider?: string): number {
+  const name = (provider ?? process.env.STORAGE_PROVIDER ?? "local").toLowerCase();
+  if (name === "cloudflare-kv") return MAX_KV_MANUSCRIPT_SIZE_BYTES;
+  return MAX_MANUSCRIPT_SIZE_BYTES;
+}
 
 export const ALLOWED_MANUSCRIPT_EXTENSIONS = [".pdf", ".docx"] as const;
 export type AllowedExtension = (typeof ALLOWED_MANUSCRIPT_EXTENSIONS)[number];
@@ -28,7 +35,8 @@ export function getAllowedExtension(filename: string): AllowedExtension | null {
 
 export function validateManuscriptMeta(
   filename: string,
-  sizeBytes: number
+  sizeBytes: number,
+  maxBytes: number = MAX_MANUSCRIPT_SIZE_BYTES
 ): {
   ok: boolean;
   extension?: AllowedExtension;
@@ -52,10 +60,10 @@ export function validateManuscriptMeta(
     return { ok: false, error: "Manuscript file cannot be empty." };
   }
 
-  if (sizeBytes > MAX_MANUSCRIPT_SIZE_BYTES) {
+  if (sizeBytes > maxBytes) {
     return {
       ok: false,
-      error: "Manuscript file exceeds the 25 MB limit.",
+      error: `Manuscript file exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB limit.`,
     };
   }
 

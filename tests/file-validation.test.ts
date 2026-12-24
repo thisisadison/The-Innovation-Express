@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatBytes,
+  getMaxManuscriptSizeBytes,
+  MAX_KV_MANUSCRIPT_SIZE_BYTES,
   MAX_MANUSCRIPT_SIZE_BYTES,
   sanitizeFilename,
   validateMagicBytes,
@@ -16,6 +18,30 @@ describe("manuscript file validation", () => {
     const docx = validateManuscriptMeta("manuscript.DOCX", 2048);
     expect(docx.ok).toBe(true);
     expect(docx.extension).toBe(".docx");
+  });
+
+  it("applies 15 MB cap for cloudflare-kv and 25 MB cap for local/s3", () => {
+    expect(getMaxManuscriptSizeBytes("cloudflare-kv")).toBe(
+      MAX_KV_MANUSCRIPT_SIZE_BYTES
+    );
+    expect(getMaxManuscriptSizeBytes("local")).toBe(MAX_MANUSCRIPT_SIZE_BYTES);
+    expect(getMaxManuscriptSizeBytes("s3")).toBe(MAX_MANUSCRIPT_SIZE_BYTES);
+
+    const sixteenMb = 16 * 1024 * 1024;
+    expect(
+      validateManuscriptMeta(
+        "paper.pdf",
+        sixteenMb,
+        getMaxManuscriptSizeBytes("cloudflare-kv")
+      ).ok
+    ).toBe(false);
+    expect(
+      validateManuscriptMeta(
+        "paper.pdf",
+        sixteenMb,
+        getMaxManuscriptSizeBytes("s3")
+      ).ok
+    ).toBe(true);
   });
 
   it("rejects unsupported extensions, empty files, and oversized files", () => {

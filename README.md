@@ -70,32 +70,43 @@ Demo accounts (only created when `SEED_DEMO_USERS=true`):
 
 ---
 
-## Production Deployment (\$0 Stack: Cloudflare Workers + Neon + R2 + Resend)
+## Production Deployment (\$0, Zero-Card Stack: Cloudflare Workers + KV + Neon + Brevo)
 
-1. **Neon PostgreSQL (Free Tier — 500 MB, auto-wakes in <1s):**
-   - Create a project in Singapore (`ap-southeast-1`) or nearest region.
-   - Push schema & seed using the **direct** connection string:
+No credit card required anywhere.
+
+1. **Neon PostgreSQL (Free Tier — 500 MB, auto-wakes in <1s, no card):**
+   - Create a project in Singapore (`ap-southeast-1`).
+   - Push schema & seed domains using the **direct** URL (no demo users in prod):
      ```bash
-     DATABASE_URL="<DIRECT_NEON_URL>" npm run db:push
-     DATABASE_URL="<DIRECT_NEON_URL>" npm run db:seed
+     DATABASE_URL="<DIRECT_NEON_URL>" npm run db:push -- --force
+     DATABASE_URL="<DIRECT_NEON_URL>" SEED_DEMO_USERS=false npm run db:seed
      ```
-2. **Cloudflare R2 (Free Tier — 10 GB, \$0 egress):**
-   - Create a **private** bucket (e.g., `innovation-express-manuscripts`) and generate an S3 API token.
-3. **Resend (Free Tier — 100 emails/day, 3,000/mo):**
-   - Verify your journal domain DNS records (SPF/DKIM/DMARC) so university mail servers (`.edu`, `.edu.cn`, `.ac.cn`) deliver OTPs cleanly.
-4. **Deploy to Cloudflare Workers:**
+   - Create your real Admin account:
+     ```bash
+     DATABASE_URL="<DIRECT_NEON_URL>" \
+     ADMIN_EMAIL="you@institution.edu" \
+     ADMIN_PASSWORD="StrongPassword!2026" \
+     ADMIN_NAME="Your Name" \
+     ADMIN_ROLE="ADMIN" \
+     npm run admin:create
+     ```
+2. **Cloudflare Workers KV (Free Tier — 1 GB, no card, 15 MB max/file):**
    ```bash
-   npm install -D @opennextjs/cloudflare wrangler
-   wrangler secret put DATABASE_URL   # Neon pooled URL
-   wrangler secret put RESEND_API_KEY
-   wrangler secret put S3_BUCKET
-   wrangler secret put S3_REGION      # auto
-   wrangler secret put S3_ENDPOINT
-   wrangler secret put S3_ACCESS_KEY_ID
-   wrangler secret put S3_SECRET_ACCESS_KEY
-   wrangler secret put AUTH_PEPPER
-   NEXT_OUTPUT=default npm run deploy:cf
+   npx wrangler login
+   npx wrangler kv namespace create MANUSCRIPTS_KV
    ```
+   Paste the returned `id` into `wrangler.jsonc` under `kv_namespaces[0].id`.
+3. **Brevo (Free Tier — 300 emails/day, no card) or Resend (100/day):**
+   - Grab an API key (`BREVO_API_KEY` or `RESEND_API_KEY`). For university deliverability (`.edu`, `.edu.cn`, `.ac.cn`), verify your journal domain's SPF/DKIM/DMARC DNS records.
+4. **Upload Secrets & Deploy to Cloudflare Workers:**
+   ```bash
+   npx wrangler secret put DATABASE_URL    # Neon POOLED (-pooler) URL
+   npx wrangler secret put BREVO_API_KEY   # (or RESEND_API_KEY)
+   npx wrangler secret put AUTH_PEPPER     # output of `openssl rand -hex 32`
+   npm run deploy:cf
+   ```
+
+*(Later, if IT provides a card for Cloudflare R2 10 GB storage, switch `STORAGE_PROVIDER` to `"s3"` in `wrangler.jsonc` and add the `S3_*` secrets — zero code changes required.)*
 
 ---
 

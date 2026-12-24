@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
-import { canAccessSubmission, requireApiUser } from "@/lib/auth/guards";
+import {
+  canAccessSubmission,
+  requireApiRole,
+  requireApiUser,
+} from "@/lib/auth/guards";
+import { deleteStoredObject } from "@/lib/storage/provider";
 import { isValidJournalSlug } from "@/lib/journals";
 import { runAutomatedScreening } from "@/lib/screening";
 import { writeAuditLog } from "@/lib/audit";
@@ -230,6 +235,76 @@ export async function PATCH(
     console.error("PATCH /api/submissions/[id] error:", err);
     return NextResponse.json(
       { error: "Unable to update submission." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Permanently deletes a submission and its stored manuscript file (if any).
+ * Restricted to EDITOR and ADMIN roles. Always writes a permanent audit log entry.
+ */
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireApiRole(["EDITOR", "ADMIN"]);
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  if (!UUID_RE.test(id)) {
+    return NextResponse.json({ error: "Invalid submission ID." }, { status: 400 });
+  }
+
+  try {
+    const db = getDb();
+    const rows = await db
+      .select({
+        id: schema.submissions.id,
+        authorId: schema.submissions.authorId,
+        journalSlug: schema.submissions.journalSlug,
+        title: schema.submissions.title,
+        status: schema.submissions.status,
+        manuscriptKey: schema.submissions.manuscriptKey,
+        manuscriptFilename: schema.submissions.manuscriptFilename,
+        manuscriptSizeBytes: schema.submissions.manuscriptSizeBytes,
+      })
+      .from(schema.submissions)
+      .where(eq(schema.submissions.id, id))
+      .limit(1);
+
+    const existing = rows[0];
+    if (!existing) {
+      return NextResponse.json({ error: "Submission not found." }, { status: 404 });
+    }
+
+    // Delete stored manuscript object BEFORE removing DB row to avoid orphaned KV/S3 files
+    if (existing.manuscriptKey) {
+      await deleteStoredObject(existing.manuscriptKey);
+    }
+
+    await db.delete(schema.submissions).where(eq(schema.submissions.id, id));
+
+    await writeAuditLog({
+      actorId: auth.user.id,
+      action: "SUBMISSION_DELETED",
+      targetType: "submission",
+      targetId: id,
+      metadata: {
+        title: existing.title,
+        journalSlug: existing.journalSlug,
+        status: existing.status,
+        authorId: existing.authorId,
+        manuscriptFilename: existing.manuscriptFilename,
+        freedBytes: existing.manuscriptSizeBytes,
+      },
+    });
+
+    return NextResponse.json({ deleted: true, id });
+  } catch (err) {
+    console.error("DELETE /api/submissions/[id] error:", err);
+    return NextResponse.json(
+      { error: "Unable to delete submission." },
       { status: 500 }
     );
   }

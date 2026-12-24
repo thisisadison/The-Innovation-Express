@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -9,12 +10,52 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { AllowedExtension } from "./validation";
 
-export type StorageProviderName = "local" | "s3";
+export type StorageProviderName = "local" | "cloudflare-kv" | "s3";
 
 export function getStorageProviderName(): StorageProviderName {
-  return (process.env.STORAGE_PROVIDER || "local").toLowerCase() === "s3"
-    ? "s3"
-    : "local";
+  const configured = (process.env.STORAGE_PROVIDER || "local").toLowerCase();
+  if (configured === "cloudflare-kv") return "cloudflare-kv";
+  if (configured === "s3") return "s3";
+  return "local";
+}
+
+interface KvNamespaceLike {
+  put(key: string, value: ArrayBuffer | Uint8Array | string): Promise<void>;
+  get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
+  delete(key: string): Promise<void>;
+}
+
+async function getManuscriptsKv(): Promise<KvNamespaceLike> {
+  const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+  const { env } = await getCloudflareContext({ async: true });
+  const binding = (env as Record<string, unknown>).MANUSCRIPTS_KV as
+    | KvNamespaceLike
+    | undefined;
+  if (!binding) {
+    throw new Error(
+      "MANUSCRIPTS_KV binding is missing. Configure `kv_namespaces` in wrangler.jsonc."
+    );
+  }
+  return binding;
+}
+
+export async function saveCloudflareKvObject(
+  key: string,
+  data: Uint8Array
+): Promise<void> {
+  const kv = await getManuscriptsKv();
+  await kv.put(key, data);
+}
+
+export async function readCloudflareKvObject(key: string): Promise<{
+  bytes: Uint8Array;
+  size: number;
+} | null> {
+  const kv = await getManuscriptsKv();
+  const buf = await kv.get(key, "arrayBuffer");
+  if (!buf) return null;
+  const bytes = new Uint8Array(buf);
+  return { bytes, size: bytes.byteLength };
 }
 
 export function generateManuscriptKey(
@@ -115,4 +156,33 @@ export async function createPresignedDownloadUrl(
     expiresIn: expiresInSeconds,
   });
   return { downloadUrl, expiresInSeconds };
+}
+
+/**
+ * Deletes a stored manuscript object from the active storage backend
+ * (`cloudflare-kv`, `s3`, or `local`). Silently ignores missing local files.
+ */
+export async function deleteStoredObject(key: string): Promise<void> {
+  const provider = getStorageProviderName();
+
+  if (provider === "cloudflare-kv") {
+    const kv = await getManuscriptsKv();
+    await kv.delete(key);
+    return;
+  }
+
+  if (provider === "s3") {
+    const { client, bucket } = getS3Client();
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    return;
+  }
+
+  const fullPath = resolveSafeLocalPath(key);
+  try {
+    await unlink(fullPath);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      throw err;
+    }
+  }
 }

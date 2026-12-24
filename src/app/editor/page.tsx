@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FileX2,
   Loader2,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { getJournalName, JOURNALS } from "@/lib/journals";
@@ -145,6 +147,50 @@ export default function EditorPage() {
     }
   }
 
+  async function handlePurgeFile(sub: QueueSubmission) {
+    const confirmed = window.confirm(
+      `Remove the manuscript file "${sub.manuscriptFilename}" from storage to free space?\n\nThe submission record and triage history will be kept.`
+    );
+    if (!confirmed) return;
+
+    setBusyId(sub.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/submissions/${sub.id}/manuscript`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to purge file.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteSubmission(sub: QueueSubmission) {
+    const confirmed = window.confirm(
+      `Permanently delete "${sub.title}" and its manuscript file? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setBusyId(sub.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/submissions/${sub.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete submission.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const pendingDomainCount = domainRequests.filter(
     (r) => r.status === "PENDING"
   ).length;
@@ -272,15 +318,37 @@ export default function EditorPage() {
                         {formatDateTime(sub.submittedAt || sub.createdAt)}
                       </p>
                     </div>
-                    {sub.manuscriptFilename && (
-                      <a
-                        href={`/api/submissions/${sub.id}/manuscript`}
-                        className="btn-secondary shrink-0 text-xs"
+                    <div className="flex flex-wrap shrink-0 items-center gap-2">
+                      {sub.manuscriptFilename && (
+                        <>
+                          <a
+                            href={`/api/submissions/${sub.id}/manuscript`}
+                            className="btn-secondary text-xs"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Download PDF/DOCX
+                          </a>
+                          <button
+                            disabled={busyId === sub.id}
+                            onClick={() => handlePurgeFile(sub)}
+                            title="Delete file from storage to reclaim space while keeping record"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-800 shadow-sm transition hover:bg-amber-50 disabled:opacity-50"
+                          >
+                            <FileX2 className="h-3.5 w-3.5" />
+                            Purge File
+                          </button>
+                        </>
+                      )}
+                      <button
+                        disabled={busyId === sub.id}
+                        onClick={() => handleDeleteSubmission(sub)}
+                        title="Permanently delete submission and manuscript file"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-medium text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:opacity-50"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        Download PDF/DOCX
-                      </a>
-                    )}
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
 
                   <p className="text-sm text-slate-700 rounded-lg bg-slate-50 border border-slate-200 p-3">

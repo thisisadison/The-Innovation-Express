@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, ShieldCheck, Sparkles, Clock } from "lucide-react";
+import { LogOut, ShieldCheck, Clock } from "lucide-react";
 
 interface NavUser {
   id: string;
@@ -54,9 +54,11 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <img
+              src="/innovation-express-logo.png"
+              alt="The Innovation Express"
+              className="h-9 w-9 rounded-lg object-cover shadow-sm"
+            />
             <div className="leading-tight">
               <span className="block text-sm font-bold tracking-tight text-navy-900">
                 The Innovation

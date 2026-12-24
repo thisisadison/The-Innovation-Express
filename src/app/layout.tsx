@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: "The Innovation Express — Fast-Track Submission Portal",
   description:
     "Institutional-email-verified fast-track research paper submission portal for The Innovation journal family.",
+  icons: {
+    icon: "/innovation-express-logo.png",
+    apple: "/innovation-express-logo.png",
+  },
 };
 
 export default function RootLayout({
