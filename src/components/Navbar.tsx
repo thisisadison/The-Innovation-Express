@@ -37,12 +37,7 @@ export function Navbar() {
           setLoaded(true);
         }
       });
-    const isAuthPage =
-    pathname === "/login" ||
-    pathname === "/register" ||
-    pathname === "/reset-password";
-
-  return () => {
+    return () => {
       active = false;
     };
   }, [pathname]);
@@ -53,11 +48,6 @@ export function Navbar() {
     router.push("/");
     router.refresh();
   }
-
-  const isAuthPage =
-    pathname === "/login" ||
-    pathname === "/register" ||
-    pathname === "/reset-password";
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -137,19 +127,7 @@ export function Navbar() {
                 Sign out
               </button>
             </>
-          ) : isAuthPage ? null : (
-            <>
-              <Link
-                href="/login"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                Sign in
-              </Link>
-              <Link href="/register" className="btn-primary py-2 text-xs sm:text-sm">
-                Verify &amp; Submit
-              </Link>
-            </>
-          )}
+          ) : null}
         </div>
       </div>
     </header>

@@ -35,19 +35,13 @@ export default function HomePage() {
               <strong className="text-white">The Innovation Astronomy</strong>{" "}
               and sister journals.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500"
-              >
-                Register with Institutional Email
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <div className="mt-8">
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500"
               >
-                Author / Editor Sign In
+                Sign In / Register
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
