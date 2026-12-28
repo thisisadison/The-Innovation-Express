@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock } from "lucide-react";
+import { ArrowLeft, Loader2, Lock } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -40,7 +40,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
+    <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-navy-900"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Home
+      </Link>
       <div className="mb-8 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-white">
           <Lock className="h-5 w-5" />
@@ -114,15 +121,12 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
-          New author?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-blue-600 hover:underline"
-          >
-            Verify your institutional email
+        <div className="mt-6 space-y-2.5 border-t border-slate-100 pt-5 text-center">
+          <p className="text-xs text-slate-500">New author?</p>
+          <Link href="/register" className="btn-secondary w-full">
+            Register with Institutional Email
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

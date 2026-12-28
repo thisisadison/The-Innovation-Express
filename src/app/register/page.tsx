@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Ban,
   CheckCircle2,
@@ -134,7 +135,14 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-lg px-4 py-10 sm:px-6">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-navy-900"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to Home
+      </Link>
       <div className="mb-8 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-white">
           <MailCheck className="h-5 w-5" />
