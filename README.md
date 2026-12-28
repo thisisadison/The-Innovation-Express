@@ -1,191 +1,187 @@
 # The Innovation Express
 
-Fast-track, institutional-email-verified research paper submission platform for all **15 journals** in **The Innovation** journal family (`src/lib/journals.ts`: *The Innovation*, *The Innovation Astronomy*, and 13 sister journals).
+Fast-track, institutional-email-verified research paper submission portal for all 15 journals in *The Innovation* journal
+family (*The Innovation*, *The Innovation Astronomy*, and 13 sister journals). Authors with a verified university,
+observatory, or institute email pitch manuscripts directly to editors, and the same Next.js 15 app runs on Cloudflare
+Workers + Neon + KV at \$0/month or in Docker with Node and PostgreSQL.
 
----
+## Architecture
 
-## Key Features & Architecture (Dual-Target: Docker Node + \$0 Cloudflare Workers)
+![The Innovation Express architecture](docs/architecture.svg)
 
-- **Stack:** Next.js 15 (App Router, TypeScript), React 19, Tailwind CSS v3, Lucide Icons, Drizzle ORM + PostgreSQL
-  - `DATABASE_DRIVER=pg` for local Homebrew PostgreSQL or Docker Compose
-  - `DATABASE_DRIVER=neon` (`@neondatabase/serverless` HTTP driver) for **Cloudflare Workers + Neon**
-- **Login-First Portal & Navigation:** `/` shows Sign In when logged out and a role-aware Portal Home when signed in. Signed-in navigation uses a retractable sidebar (`Home`, `My Submissions`, `Editorial Review`, `Admin Console`, `My Account`) paired with a role-badged top bar and `EN | 中文` toggle.
-- **Bilingual EN / 简体中文:**
-  - Curated EN/ZH UI dictionary (`src/lib/i18n/translations.ts`, 100% key parity verified by `tests/i18n.test.ts`).
-  - On-demand EN ↔ 中文 translation for titles, abstracts, pitches, and editorial notes via `POST /api/translate` (authenticated, rate-limited to 30 requests / 10 minutes; uses free MyMemory API by default, or DeepL when `DEEPL_API_KEY` is configured).
-- **3-Tier Institutional Email Verification** (113 pre-seeded rules):
-  - **Green (`ALLOW`):** Pre-approved academic TLDs (`.edu`, `.edu.cn`, `.ac.cn`, `.ac.uk`, etc.) and major observatories, CAS institutes, and universities (`nao.cas.cn`, `pmo.ac.cn`, `eso.org`, `nasa.gov`, `cern.ch`, `ox.ac.uk`, `mit.edu`, etc.).
-  - **Amber (`PENDING_REVIEW`):** Unknown non-free domains can verify OTP and request 1-click editorial approval from `/editor`.
-  - **Red (`BLOCK`):** Personal webmail (`gmail`, `qq`, `163`, `outlook`, etc.) and disposable domains are blocked **before spending any email quota**.
-- **Submission Lifecycle & Editorial Review:**
-  - `DRAFT -> SUBMITTED -> [SCREENING] -> IN_TRIAGE ("Under Review") -> FAST_TRACKED | TRANSFER | STANDARD_TRACK | DECLINED` (`src/lib/submissions/state.ts`).
-  - The `/editor` queue defaults to **Active / Under Review** so growing archives stay out of the way.
-  - Both `EDITOR` and `ADMIN` can **Purge File** (reclaims storage while keeping metadata and review history) or **Delete** (removes both the stored manuscript and DB record).
-- **My Account & Session Management (`/account`):** Profile details editing, display language preference, password change (automatically revokes other logged-in sessions), and active device/session revocation.
-- **Search, Server-Side Pagination, Actor-Resolved Audit Logs & Housekeeping (`/admin`):**
-  - Server-side search (`q`), filtering, and pagination across submissions, institutional domains, users, and audit logs (with responsive CSS-layered toolbars in `src/app/globals.css`).
-  - Audit logs `LEFT JOIN` `users` so both the Admin Console **Actor** column and CSV export (`GET /api/admin/audit-logs?format=csv`) show `actor_name`, `actor_email`, and `actor_role` alongside `actor_id`, plus search by actor name/email.
-  - Storage usage meter and one-click bulk housekeeping (`POST /api/admin/housekeeping`): `PRUNE_EXPIRED_AUTH`, `PURGE_OLD_FILES` (resolved submissions older than 30 days, batch of 50), and `PRUNE_OLD_AUDIT_LOGS` (>90 days).
-- **Stage-2 Screening Seam:** `src/lib/screening.ts` reserves the `SUBMITTED -> SCREENING -> IN_TRIAGE` hook for future automated plausibility checks and Innovation Dashboard AI/ethics screening.
+The red path is the fast-track flow: researchers verify their institutional domain and email, submit a manuscript pitch
+with a magic-byte-checked file, and editors route it from the review queue. To change the diagram, edit
+`docs/render_architecture_diagram.py` and run `python docs/render_architecture_diagram.py`.
 
----
+- **Dual-target runtime.** One Next.js 15 codebase runs locally or in Docker (`DATABASE_DRIVER=pg`,
+  `STORAGE_PROVIDER=local`) and on Cloudflare Workers (`DATABASE_DRIVER=neon`, `STORAGE_PROVIDER=cloudflare-kv` or `s3`).
+  Switching hosting or storage is a config change rather than a code rewrite.
+- **3-tier institutional email verification.** 113 pre-seeded rules sort emails before any verification code is sent:
+  **Green (`ALLOW`)** for academic TLDs (`.edu`, `.edu.cn`, `.ac.uk`, `.ac.cn`), CAS institutes, observatories, and
+  major universities; **Amber (`PENDING_REVIEW`)** for unlisted non-free domains that verify OTP and request 1-click
+  editorial approval; **Red (`BLOCK`)** for personal webmail (`gmail`, `qq`, `163`, `outlook`, etc.) and disposable
+  domains, rejected before spending email quota.
+- **Login-first portal & bilingual UI.** `/` opens on Sign In when logged out and a role-aware Portal Home with a
+  retractable sidebar when signed in (`Home`, `My Submissions`, `Editorial Review`, `Admin Console`, `My Account`). The
+  top-bar `EN | 中文` toggle switches the curated UI dictionary (`src/lib/i18n/translations.ts`), and
+  `POST /api/translate` translates submission titles, abstracts, pitches, and editorial notes on demand (uses free
+  MyMemory by default, or DeepL if `DEEPL_API_KEY` is set; rate-limited to 30 requests / 10 minutes).
+- **Confidential manuscripts & quota guard.** Uploaded `.pdf` and `.docx` files are magic-byte verified, stored
+  privately, and served only through authenticated, audited downloads. Atomic SQL counters enforce the daily email cap
+  (`250`/day), OTP attempt limits, per-email cooldown (`60s`), per-email hourly cap (`5/hr`), and per-IP cap (`10/hr`).
+- **Search, pagination, actor audit logs & housekeeping.** Server-side search and pagination keep `/dashboard`,
+  `/editor`, and `/admin` fast as records grow. Audit logs `LEFT JOIN` `users` so the Admin Console and CSV export
+  (`?format=csv`) show actor name, email, and role alongside `actor_id`. `/admin` adds a storage usage meter and
+  one-click housekeeping (`PRUNE_EXPIRED_AUTH`, `PURGE_OLD_FILES`, `PRUNE_OLD_AUDIT_LOGS`), while `/editor` defaults to
+  Active submissions and lets editors and admins **Purge File** or **Delete**.
+- **Stage-2 hook.** `src/lib/screening.ts` reserves the `SUBMITTED -> SCREENING -> IN_TRIAGE` seam for future
+  automated plausibility checks and integration with
+  [The Innovation Dashboard](https://github.com/thisisadison/The-Innovation-Project).
 
-## Pages & Access Matrix
-
-| Route | Access | Purpose |
-|---|---|---|
-| `/` | Public / Signed in | Sign In screen when logged out; role-aware Portal Home when signed in |
-| `/login` | Public | Dedicated sign-in page (redirects to `/` if already signed in) |
-| `/register` | Public | Institutional email check, 6-digit OTP verification, and account creation (supports Amber domain requests) |
-| `/reset-password` | Public | OTP-based password reset (revokes all previous sessions) |
-| `/dashboard` | Authenticated | Author's submissions list with server-side search, status filter, and pagination |
-| `/submit` | Approved Author / Editor / Admin | Create draft or submit a Fast-Track pitch with PDF/DOCX upload |
-| `/submissions/[id]` | Owner / Editor / Admin | Submission details, editorial notes, translation toggle, and private manuscript download |
-| `/editor` | `EDITOR`, `ADMIN` | Editorial Review Queue (Active default, journal/status/search filters, Purge File, Delete) and Pending Domain Requests |
-| `/admin` | `ADMIN` | Daily email quota bar, Storage & Data Housekeeping, Domain rules, Users & RBAC roles, and Actor-resolved Audit Logs + CSV export |
-| `/account` | Authenticated | Account overview, language preference, profile details, password change, and active session management |
-
----
-
-## Security & Guardrails
-
-- **Password hashing:** `node:crypto` `scrypt` with zero native C++ bindings (compatible with both Node/Docker and Cloudflare Workers `nodejs_compat`).
-- **Sessions:** Opaque SHA-256-hashed session tokens stored in PostgreSQL `sessions` and delivered as `HttpOnly` cookies (`Secure` in production).
-- **Atomic quotas & rate limits:** Single-statement atomic SQL for daily outbound email quota (`email_quota_daily`), OTP attempt caps, per-email cooldown (`60s`), per-email hourly cap (`5/hr`), and per-IP cap (`10/hr`).
-- **RBAC & anti-IDOR:** Every API route enforces server-side role (`AUTHOR`/`EDITOR`/`ADMIN`) and resource-ownership checks.
-- **Private manuscript storage:** Pluggable `local` (25 MB), `cloudflare-kv` (15 MB cap, 1 GB free tier), or `s3` (25 MB pre-signed PUT/GET URLs) with magic-byte validation (`%PDF-` / DOCX `PK\x03\x04`). Downloads are authenticated and audited.
-- **HTTP & export hardening:** CSP and HSTS headers in `next.config.ts`, CSV formula-injection escaping in `src/lib/csv.ts`, and optional Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`) on `/register` and `/reset-password`.
-
----
-
-## Free-Tier Limits & Scaling Ceilings
-
-All current production services run on **\$0 no-card free tiers** with hard caps (no surprise billing):
-
-| Component | Free-Tier Limit | Practical Behavior at Limit |
-|---|---|---|
-| **Cloudflare Workers** | 100,000 requests/day, 128 MB RAM/request, 10 ms CPU/request | Requests return Cloudflare `429` until `00:00 UTC` reset |
-| **Cloudflare Workers KV** (`MANUSCRIPTS_KV`) | 1 GB total (~100–200 papers), 15 MB app cap/file, 1,000 writes/day | First ceiling likely hit — use **Purge File** / housekeeping or upgrade to R2/S3 |
-| **Neon PostgreSQL** (Singapore `ap-southeast-1`) | 500 MB DB storage, ~190 active compute hrs/month, auto-suspends after ~5 min idle | ~0.5–1s cold wake; pauses if monthly active compute hrs are exhausted |
-| **Brevo** (OTP & reset emails) | 300 emails/day (app hard-caps at `EMAIL_DAILY_QUOTA=250`/day) | App stops cleanly before hitting Brevo's limit; verify journal DNS (SPF/DKIM/DMARC) for best `.edu` deliverability |
-
-Moving to larger storage (`STORAGE_PROVIDER=s3` for Cloudflare R2/S3/B2), a verified company sending domain, or self-hosted Docker requires **configuration/env changes only** — no code rewrite.
-
----
-
-## Project Structure
+## Project structure
 
 ```text
 innovation-express/
-├── public/assets/               # Transparent logo-mark.png, favicon-32/64.png, apple-touch-icon.png
+├── docs/
+│   ├── architecture.svg             # System diagram shown above (light/dark aware)
+│   └── render_architecture_diagram.py
+├── public/assets/                   # Transparent logo-mark.png, favicons, apple-touch-icon.png
 ├── src/
 │   ├── app/
-│   │   ├── account/             # My Account & Settings
-│   │   ├── admin/               # Admin Console (quota, housekeeping, domains, users, audit logs)
-│   │   ├── dashboard/           # Author submissions dashboard
-│   │   ├── editor/              # Editorial Review Queue & Pending Domain Requests
-│   │   ├── login/               # Dedicated sign-in page
-│   │   ├── register/            # Institutional OTP registration
-│   │   ├── reset-password/      # OTP password reset
-│   │   ├── submissions/[id]/    # Submission detail & private download
-│   │   ├── submit/              # New Fast-Track submission form
-│   │   ├── api/                 # account/, admin/, auth/, domains/, editor/, health/, submissions/, translate/
-│   │   ├── globals.css          # Tailwind base/utilities + @layer components styles
-│   │   ├── icon.png             # App icon
-│   │   ├── apple-icon.png       # Apple touch icon
-│   │   ├── layout.tsx           # Root layout, metadata icons, AppShell + I18nProvider
-│   │   └── page.tsx             # LoginForm (signed out) / PortalHome (signed in)
-│   ├── components/              # AppShell, Footer, I18nProvider, LoginForm, PaginationBar,
-│   │                            # PortalHome, TranslateButton, TurnstileWidget
-│   ├── db/                      # schema.ts (9 tables), index.ts (pg/neon), seed.ts, create-admin.ts
-│   └── lib/                     # auth/, domains/, email/, i18n/, security/, storage/, submissions/,
-│                                # audit.ts, csv.ts, journals.ts, pagination.ts, screening.ts, utils.ts
-├── tests/                       # 7 Vitest suites (36 tests)
-├── wrangler.jsonc               # Cloudflare Workers + KV config
-├── open-next.config.ts          # OpenNext Cloudflare adapter config
-├── docker-compose.yml           # Local Postgres 16 + Mailpit + App
+│   │   ├── account/                 # My Account & Settings
+│   │   ├── admin/                   # Admin Console (quota, housekeeping, domains, users, audit logs)
+│   │   ├── dashboard/               # Author submissions list
+│   │   ├── editor/                  # Editorial Review Queue & Pending Domain Requests
+│   │   ├── login/                   # Dedicated sign-in page
+│   │   ├── register/                # Institutional OTP registration
+│   │   ├── reset-password/          # OTP password reset
+│   │   ├── submissions/[id]/        # Submission detail & private download
+│   │   ├── submit/                  # New Fast-Track submission form
+│   │   ├── api/                     # account/, admin/, auth/, domains/, editor/, health/, submissions/, translate/
+│   │   ├── globals.css              # Tailwind base/utilities + @layer components styles
+│   │   ├── layout.tsx               # Root layout, icons, AppShell + I18nProvider
+│   │   └── page.tsx                 # LoginForm (signed out) / PortalHome (signed in)
+│   ├── components/                  # AppShell, Footer, I18nProvider, LoginForm, PaginationBar,
+│   │                                # PortalHome, TranslateButton, TurnstileWidget
+│   ├── db/                          # schema.ts (9 tables), index.ts (pg/neon), seed.ts, create-admin.ts
+│   └── lib/                         # auth/, domains/, email/, i18n/, security/, storage/, submissions/,
+│                                    # audit.ts, csv.ts, journals.ts, pagination.ts, screening.ts, utils.ts
+├── tests/                           # 7 Vitest suites (36 tests)
+├── wrangler.jsonc                   # Cloudflare Workers + KV config
+├── open-next.config.ts              # OpenNext Cloudflare adapter config
+├── docker-compose.yml               # Local Postgres 16 + Mailpit + app
 ├── Dockerfile
-└── .env.example                 # Environment variable template
+└── .env.example                     # Environment variable template
 ```
 
-**Database tables (`src/db/schema.ts`):** `users`, `sessions`, `email_otps`, `institution_domains`, `domain_requests`, `email_quota_daily`, `rate_limits`, `submissions`, `audit_logs`.
+Database tables in `src/db/schema.ts`: `users`, `sessions`, `email_otps`, `institution_domains`, `domain_requests`,
+`email_quota_daily`, `rate_limits`, `submissions`, and `audit_logs`.
 
----
+## Setup (once)
 
-## Quick Start 1: Local Mac (Homebrew PostgreSQL)
+You need [Node.js 22+](https://nodejs.org/), [Git](https://git-scm.com/downloads), and either PostgreSQL 14+ (for
+local runs) or Docker Desktop. Production runs on Cloudflare Workers, Neon, and Brevo with no credit card required.
 
-1. Install dependencies & create env file:
-   ```bash
-   npm install
-   cp .env.example .env.local
-   ```
-2. Start PostgreSQL and create the database:
-   ```bash
-   brew services start postgresql@14
-   createdb innovation_express
-   ```
-3. Configure `.env.local` (set `DATABASE_URL=postgresql://<your-mac-user>@localhost:5432/innovation_express` and optionally `SEED_DEMO_USERS=true`). Both `drizzle.config.ts` and `src/db/seed.ts` load `.env.local` before `.env`.
-4. Push schema & seed institutional domains:
-   ```bash
-   npm run db:push
-   npm run db:seed
-   ```
-5. Start the dev server:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000). With `EMAIL_PROVIDER=console`, 6-digit OTP codes print directly to the terminal.
+**1. Get the code**
 
----
+```bash
+git clone https://github.com/thisisadison/The-Innovation-Express.git
+cd The-Innovation-Express
+```
 
-## Quick Start 2: Docker Compose (Postgres + Mailpit + App)
+**2. Install packages**
 
-Includes **Mailpit** local SMTP inbox at [http://localhost:8025](http://localhost:8025) so you can inspect real OTP emails in a browser.
+```bash
+npm install
+```
+
+**3. Settings**
+
+```bash
+cp .env.example .env.local          # Windows: copy .env.example .env.local
+```
+
+Set `DATABASE_URL` in `.env.local` (for example `postgresql://<your-user>@localhost:5432/innovation_express`). Both
+`drizzle.config.ts` and `src/db/seed.ts` load `.env.local` before `.env`. Leave `EMAIL_PROVIDER=console` for local dev
+so 6-digit OTP codes print directly in your terminal.
+
+**4. Database & seed**
+
+macOS (Homebrew PostgreSQL):
+
+```bash
+brew services start postgresql@14
+createdb innovation_express
+npm run db:push
+npm run db:seed
+```
+
+To also create local demo accounts, add `SEED_DEMO_USERS=true` to `.env.local` before running `npm run db:seed`. Never
+enable `SEED_DEMO_USERS` in production.
+
+## Run the portal
+
+**Local development**
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:3000>. With `EMAIL_PROVIDER=console`, verification and password-reset codes print in the server
+terminal.
+
+**Docker Compose (Postgres + Mailpit + app)**
+
+Includes **Mailpit** at <http://localhost:8025> so you can inspect real OTP emails in a browser:
 
 ```bash
 docker compose up --build
 ```
 
-Push schema and seed against the running container DB:
+Push the schema and seed against the running container database:
+
 ```bash
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/innovation_express npm run db:push
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/innovation_express SEED_DEMO_USERS=true npm run db:seed
 ```
 
-Demo accounts (created only when `SEED_DEMO_USERS=true` — **never enable in production**):
+Demo accounts (only created when `SEED_DEMO_USERS=true`):
+
 - **Admin:** `admin@the-innovation.org` / `ChangeMeAdmin!2026`
 - **Editor:** `editor@the-innovation.org` / `ChangeMeEditor!2026`
 - **Author:** `author@nao.cas.cn` / `ChangeMeAuthor!2026`
 
----
+**Production (\$0, zero-card stack: Cloudflare Workers + KV + Neon + Brevo)**
 
-## Production Deployment (\$0, Zero-Card Stack: Cloudflare Workers + KV + Neon + Brevo)
+1. **Neon PostgreSQL** (Singapore `ap-southeast-1`, 500 MB free, no card): push the schema and seed domains with the
+   **direct** URL, then create your real Admin account:
 
-### Initial Setup
-1. **Neon PostgreSQL** (Singapore `ap-southeast-1`, 500 MB free, no card):
    ```bash
    DATABASE_URL="<DIRECT_NEON_URL>" npm run db:push -- --force
    DATABASE_URL="<DIRECT_NEON_URL>" SEED_DEMO_USERS=false npm run db:seed
-   ```
-   Create your real Admin account:
-   ```bash
    DATABASE_URL="<DIRECT_NEON_URL>" \
-   ADMIN_EMAIL="you@institution.edu" \
-   ADMIN_PASSWORD="StrongPassword!2026" \
-   ADMIN_NAME="Your Name" \
-   ADMIN_ROLE="ADMIN" \
-   npm run admin:create
+     ADMIN_EMAIL="you@institution.edu" \
+     ADMIN_PASSWORD="StrongPassword!2026" \
+     ADMIN_NAME="Your Name" \
+     ADMIN_ROLE="ADMIN" \
+     npm run admin:create
    ```
-2. **Cloudflare Workers KV** (1 GB free, no card, 15 MB max/file):
+
+2. **Cloudflare Workers KV** (1 GB free, no card, 15 MB app cap per file):
+
    ```bash
    npx wrangler login
    npx wrangler kv namespace create MANUSCRIPTS_KV
    ```
+
    Paste the returned `id` into `wrangler.jsonc` under `kv_namespaces[0].id`.
-3. **Brevo** (300 emails/day free, no card) or **Resend** (100/day):
-   - Create an API key (`BREVO_API_KEY` or `RESEND_API_KEY`).
-   - For university deliverability (`.edu`, `.edu.cn`, `.ac.cn`), verify your journal domain's SPF/DKIM/DMARC DNS records.
+
+3. **Brevo** (300 emails/day free, no card) or **Resend** (100/day): create an API key (`BREVO_API_KEY` or
+   `RESEND_API_KEY`). For reliable delivery to university inboxes (`.edu`, `.edu.cn`, `.ac.cn`), verify your journal
+   domain's SPF, DKIM, and DMARC DNS records.
+
 4. **Upload secrets & deploy:**
+
    ```bash
    npx wrangler secret put DATABASE_URL          # Neon POOLED (-pooler) URL
    npx wrangler secret put BREVO_API_KEY         # (or RESEND_API_KEY)
@@ -196,34 +192,90 @@ Demo accounts (created only when `SEED_DEMO_USERS=true` — **never enable in pr
    npm run deploy:cf
    ```
 
-### Day-to-Day Redeploy
-After making code changes:
+When billing is available later for Cloudflare R2 (10 GB free), AWS S3, or Backblaze B2, set `STORAGE_PROVIDER` to `"s3"`
+in `wrangler.jsonc`, add `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` as
+secrets, and run `npm run deploy:cf` — no code changes needed.
+
+## Roles & pages
+
+| Page | Who can open it | What it does |
+|---|---|---|
+| `/` | Everyone | Sign In when logged out; role-aware Portal Home when signed in |
+| `/login` | Everyone | Dedicated sign-in page (redirects to `/` if signed in) |
+| `/register` | Everyone | Institutional email check, 6-digit OTP verification, and Amber domain request |
+| `/reset-password` | Everyone | OTP password reset (signs out all previous sessions) |
+| `/dashboard` | Signed-in users | Author's submissions with search, status filter, and pagination |
+| `/submit` | Approved Author, Editor, Admin | Create draft or submit a Fast-Track pitch with PDF/DOCX upload |
+| `/submissions/[id]` | Owner, Editor, Admin | Submission details, editorial notes, translation toggle, and private download |
+| `/editor` | `EDITOR`, `ADMIN` | Editorial Review Queue (Active default), Purge File / Delete, and Pending Domain Requests |
+| `/admin` | `ADMIN` | Daily email quota bar, housekeeping, domain rules, users & RBAC, actor-resolved audit logs & CSV |
+| `/account` | Signed-in users | Profile details, language preference, password change, and active session revocation |
+
+## Security, limits & housekeeping
+
+- **Confidential manuscripts & access control.** Passwords use `node:crypto` `scrypt` (no native C++ addons) and
+  sessions use opaque SHA-256-hashed `HttpOnly` cookies (`Secure` in production). Every API route enforces server-side
+  RBAC and ownership checks, `next.config.ts` sets CSP and HSTS headers, CSV exports escape formula characters
+  (`src/lib/csv.ts`), and Turnstile bot protection can be enabled with `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY`.
+- **Purge File vs Delete.** Both are available to `EDITOR` and `ADMIN` on `/editor`. **Purge File** deletes only the
+  uploaded PDF/DOCX from storage to free space while keeping the submission record and review history. **Delete**
+  permanently removes both the file and the database row.
+- **Bulk housekeeping (`/admin`).** Shows live manuscript storage usage plus one-click cleanup for expired auth rows
+  (`PRUNE_EXPIRED_AUTH`), PDFs on resolved submissions older than 30 days (`PURGE_OLD_FILES`, batch of 50), and audit
+  logs older than 90 days (`PRUNE_OLD_AUDIT_LOGS` — export CSV first).
+
+Free-tier scaling ceilings (all hard-capped at \$0 with no surprise charges):
+
+| Component | Free-tier limit | What happens at the limit |
+|---|---|---|
+| Cloudflare Workers | 100,000 requests/day, 128 MB RAM, 10 ms CPU/request | Returns Cloudflare `429` until `00:00 UTC` reset |
+| Workers KV (`MANUSCRIPTS_KV`) | 1 GB total (~100–200 papers), 15 MB app cap/file, 1,000 writes/day | First ceiling reached; purge resolved files or switch `STORAGE_PROVIDER=s3` |
+| Neon PostgreSQL | 500 MB storage, ~190 active compute hrs/month, auto-suspends after ~5 min idle | ~0.5–1s cold wake; pauses if monthly active compute hrs run out |
+| Brevo email | 300 emails/day (app hard-caps at `EMAIL_DAILY_QUOTA=250`/day) | App stops cleanly before Brevo rejects sends; verify journal DNS for `.edu` delivery |
+
+## Handover & operations
+
+- **Sender email & DNS (`wrangler.jsonc`).** Change `vars.EMAIL_FROM` from the temporary address
+  (`thisisadison@gmail.com`) to a verified journal sender (e.g. `noreply@the-innovation.org`) after configuring SPF,
+  DKIM, and DMARC records in Brevo or Resend.
+- **API keys & accounts.** Rotate/revoke any Brevo or Resend key created on a personal account and replace it via
+  `npx wrangler secret put BREVO_API_KEY`. Transfer the Cloudflare account, Neon project, and GitHub repo to company
+  accounts with 2FA enabled (or re-bind a new `MANUSCRIPTS_KV` namespace and re-upload secrets). Run
+  `npx wrangler logout` on the departing developer's laptop.
+- **Admins & secrets hygiene.** Promote a permanent colleague to `ADMIN` in `/admin` (or with `npm run admin:create`)
+  and remove temporary test accounts if no longer needed. Keep `.env.local` and `.dev.vars` untracked; never commit
+  real keys into `.env.example` or `wrangler.jsonc`.
+
+## Update & deploy
+
 ```bash
+git pull
+npm install
 npm run typecheck && npm test && npm run deploy:cf
 ```
-Hard-refresh the browser (`Cmd + Shift + R` on macOS) if CSS or static assets changed.
 
-### Optional Upgrade to R2 / S3 Storage
-When billing is available for Cloudflare R2 (10 GB free), AWS S3, or Backblaze B2:
-1. Create a private bucket with CORS allowing `PUT` from your production domain.
-2. Change `STORAGE_PROVIDER` to `"s3"` in `wrangler.jsonc`.
-3. Add `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` via `npx wrangler secret put`.
-4. Redeploy with `npm run deploy:cf` (no code rewrite needed).
+After deploying CSS or asset changes, hard-refresh the browser (`Cmd + Shift + R` on macOS, `Ctrl + Shift + R` on
+Windows).
 
----
+## If something goes wrong
 
-## Offboarding & Ownership Handover Checklist
+| What you see | What to do |
+|---|---|
+| `DATABASE_URL is not configured` | Copy `.env.example` to `.env.local` and set `DATABASE_URL`. Both `drizzle.config.ts` and `seed.ts` read `.env.local` first. |
+| `esbuild` error (`system error -88`) on macOS | Run `npm install` again — `package.json` pins `"overrides": { "esbuild": "^0.25.4" }` to fix older `drizzle-kit` binaries. |
+| OTP email never arrives | Locally, check the server terminal (`EMAIL_PROVIDER=console`) or Mailpit (`http://localhost:8025`). In prod, check the quota bar in `/admin`, Spam folder, and sender DNS. |
+| HTTP `503` on registration / reset | Daily email quota guard (`EMAIL_DAILY_QUOTA`, default `250`) was reached. Resets at `00:00 UTC`. |
+| Upload rejected for size | Cloudflare KV mode caps uploads at **15 MB** (`local` and `s3` allow **25 MB**). Compress the PDF or switch to `s3`. |
+| Search bars or filters look condensed | Hard-refresh (`Cmd + Shift + R`) to clear cached CSS after deploying the `@layer components` fix in `src/app/globals.css`. |
+| First request after idle takes ~1s | Normal — Neon free tier auto-suspends after ~5 minutes idle and wakes quickly on the next query. |
 
-Before handing over the deployment to a permanent team account:
+## Running tests
 
-- **Email sender (`wrangler.jsonc`):** Update `vars.EMAIL_FROM` from the temporary intern address (`thisisadison@gmail.com`) to a verified journal sender (e.g. `noreply@the-innovation.org`) after configuring SPF/DKIM/DMARC DNS records in Brevo or Resend.
-- **Brevo / Resend API keys:** Rotate/revoke any API key created under a personal account and upload the company key via `npx wrangler secret put BREVO_API_KEY`.
-- **Cloudflare account & KV:** Transfer ownership (with 2FA enabled) or create a company `MANUSCRIPTS_KV` namespace and update `kv_namespaces[0].id` in `wrangler.jsonc`. Re-upload Worker secrets (`DATABASE_URL`, `BREVO_API_KEY`, `AUTH_PEPPER`, optional `TURNSTILE_SECRET_KEY` / `DEEPL_API_KEY`). Run `npx wrangler logout` on the departing developer's laptop.
-- **Neon PostgreSQL:** Transfer the Neon project to the company account (or provision a new one, run `db:push` + `SEED_DEMO_USERS=false npm run db:seed` against the direct URL, and update the pooled `DATABASE_URL` Worker secret).
-- **Admin access & GitHub:** Promote a permanent colleague to `ADMIN` in `/admin` (or via `npm run admin:create`), remove temporary test accounts if no longer needed, and transfer the GitHub repository to the organization account.
-- **Secrets hygiene:** Keep `.env.local` and `.dev.vars` untracked; never commit real keys into `.env.example` or `wrangler.jsonc`.
-
----
+```bash
+npm test              # 7 Vitest suites (36 tests)
+npm run typecheck     # TypeScript check (tsc --noEmit)
+```
 
 ## Scripts
 
@@ -242,4 +294,4 @@ Before handing over the deployment to a permanent team account:
 | `npm run db:push` | Push Drizzle schema to PostgreSQL |
 | `npm run db:seed` | Idempotently seed 113 institutional domains (+ optional demo users) |
 | `npm run db:studio` | Open Drizzle Studio database browser |
-| `npm run admin:create` | Safely create/update a production `ADMIN` or `EDITOR` account |
+| `npm run admin:create` | Create or update a production `ADMIN` or `EDITOR` account |

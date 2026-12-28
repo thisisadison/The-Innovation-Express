@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1175 1199" width="1175" height="1199" role="img" aria-label="The Innovation Express architecture">
+<style>
+  .bg { fill: #ffffff; }
+  .group { fill: #eff4ff; stroke: #c3d3f7; }
+  .group-title { fill: #10204a; }
+  .refresh { fill: #fff5f7; stroke: #e11d48; }
+  .node { fill: #ffffff; stroke: #1e4fd8; }
+  .node-ext { fill: #f7f9fe; stroke: #1e4fd8; stroke-dasharray: 7 5; }
+  .title { fill: #111827; }
+  .body { fill: #4b5563; }
+  .chip { fill: #eef0f5; }
+  .mono { fill: #374151; }
+  .api-chip { fill: #dbe6ff; }
+  .api { fill: #1a3fae; }
+  .ext-chip { fill: none; stroke: #6b7280; stroke-dasharray: 4 3; }
+  .ext { fill: #374151; }
+  .flow { stroke: #5b6478; }
+  .flow-head { fill: #5b6478; }
+  .flow-label { fill: #5b6478; }
+  .loop { stroke: #e11d48; }
+  .loop-head { fill: #e11d48; }
+  .loop-label { fill: #e11d48; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #141925; }
+    .group { fill: #1c2333; stroke: #34415f; }
+    .group-title { fill: #dfe8ff; }
+    .refresh { fill: #261a26; stroke: #ff4d6d; }
+    .node { fill: #232b3e; stroke: #6f95f5; }
+    .node-ext { fill: #1b2130; stroke: #6f95f5; }
+    .title { fill: #f3f4f6; }
+    .body { fill: #b4bccd; }
+    .chip { fill: #343b52; }
+    .mono { fill: #d5dae6; }
+    .api-chip { fill: #2f4180; }
+    .api { fill: #dbe5ff; }
+    .ext-chip { stroke: #9aa3bd; }
+    .ext { fill: #d5dae6; }
+    .flow { stroke: #9aa3bd; }
+    .flow-head { fill: #9aa3bd; }
+    .flow-label { fill: #b4bccd; }
+    .loop { stroke: #ff4d6d; }
+    .loop-head { fill: #ff4d6d; }
+    .loop-label { fill: #ff6b85; }
+  }
+</style>
+<defs>
+<marker id="head-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="flow-head"/></marker>
+<marker id="head-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="loop-head"/></marker>
+</defs>
+<rect width="1175" height="1199" rx="16" class="bg"/>
+<rect x="20" y="182" width="1135" height="552" rx="14" class="group" stroke-width="2"/>
+<text x="587.5" y="222.0" class="group-title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="27" font-weight="bold" text-anchor="middle">Next.js 15 app (Cloudflare Workers or Docker Node)</text>
+<rect x="31" y="238" width="738" height="254" rx="12" class="refresh" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="45.0" y="263.0" class="loop-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="bold" text-anchor="start">Institutional verification &amp; fast-track flow</text>
+<path d="M212.5,124.0 L212.5,274.0" class="flow" stroke-width="2" fill="none" marker-start="url(#head-flow)" marker-end="url(#head-flow)"/>
+<text x="226.5" y="159.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">OTP &amp; Turnstile</text>
+<path d="M962.5,124.0 L962.5,274.0" class="flow" stroke-width="2" fill="none" marker-start="url(#head-flow)" marker-end="url(#head-flow)"/>
+<text x="948.5" y="159.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="end">EN ↔ 中文 text</text>
+<path d="M380.0,363.5 L420.0,363.5" class="loop" stroke-width="3" fill="none" marker-end="url(#head-loop)"/>
+<path d="M587.5,492.0 L587.5,554.0" class="loop" stroke-width="3" fill="none" marker-end="url(#head-loop)"/>
+<text x="601.5" y="529.0" class="loop-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="bold" text-anchor="start">review &amp; decide</text>
+<path d="M212.5,492.0 L212.5,554.0" class="flow" stroke-width="2" fill="none" marker-end="url(#head-flow)"/>
+<text x="226.5" y="529.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">atomic cap</text>
+<path d="M212.5,734.0 L212.5,816.0" class="flow" stroke-width="2" fill="none" marker-start="url(#head-flow)" marker-end="url(#head-flow)"/>
+<text x="226.5" y="781.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">SQL (Drizzle)</text>
+<path d="M587.5,734.0 L587.5,816.0" class="flow" stroke-width="2" fill="none" marker-start="url(#head-flow)" marker-end="url(#head-flow)"/>
+<text x="601.5" y="781.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">pages &amp; JSON over HTTPS</text>
+<path d="M962.5,734.0 L962.5,816.0" class="flow" stroke-width="2" fill="none" marker-start="url(#head-flow)" marker-end="url(#head-flow)"/>
+<text x="976.5" y="781.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">PDF &amp; DOCX</text>
+<path d="M212.5,1029.0 L212.5,971.0" class="flow" stroke-width="2" fill="none" stroke-dasharray="9 6" marker-end="url(#head-flow)"/>
+<text x="226.5" y="1006.0" class="flow-label" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="16" font-weight="normal" text-anchor="start">migrates &amp; seeds</text>
+<rect x="45" y="20" width="335" height="104" rx="9" class="node-ext" stroke-width="2"/>
+<text x="63.0" y="52.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Email &amp; Bot Guard</text>
+<text x="63.0" y="77.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Brevo / Resend / SMTP</text>
+<text x="63.0" y="102.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Cloudflare Turnstile</text>
+<rect x="795" y="20" width="335" height="104" rx="9" class="node-ext" stroke-width="2"/>
+<text x="813.0" y="52.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Translation API</text>
+<text x="813.0" y="77.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">MyMemory (default)</text>
+<text x="813.0" y="102.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">DeepL (optional)</text>
+<rect x="45" y="274" width="335" height="204" rx="9" class="node" stroke-width="2"/>
+<text x="63.0" y="306.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Auth &amp; Domain Engine</text>
+<text x="63.0" y="331.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">3-tier Green/Amber/Red (113)</text>
+<text x="63.0" y="356.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">scrypt + HttpOnly sessions</text>
+<rect x="63.0" y="367.0" width="138.9" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="381.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/auth/</text>
+<rect x="63.0" y="392.0" width="168.2" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="406.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/domains/</text>
+<rect x="63.0" y="417.0" width="99.8" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="69.0" y="431.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/auth</text>
+<rect x="63.0" y="442.0" width="129.1" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="69.0" y="456.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/domains</text>
+<rect x="420" y="274" width="335" height="179" rx="9" class="node" stroke-width="2"/>
+<text x="438.0" y="306.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Submissions &amp; Lifecycle</text>
+<text x="438.0" y="331.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">DRAFT → Under Review → decision</text>
+<text x="438.0" y="356.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">magic-byte PDF/DOCX check</text>
+<rect x="438.0" y="367.0" width="207.2" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="444.0" y="381.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/submissions/</text>
+<rect x="438.0" y="392.0" width="207.2" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="444.0" y="406.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/screening.ts</text>
+<rect x="438.0" y="417.0" width="168.2" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="444.0" y="431.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/submissions</text>
+<rect x="795" y="274" width="335" height="162" rx="9" class="node" stroke-width="2"/>
+<text x="813.0" y="306.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Bilingual EN / 中文</text>
+<text x="813.0" y="331.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">UI dict + on-demand translate</text>
+<rect x="813.0" y="342.0" width="138.9" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="819.0" y="356.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/i18n/</text>
+<rect x="813.0" y="367.0" width="148.6" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="819.0" y="381.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/translate</text>
+<rect x="813.0" y="396.0" width="90.1" height="23" rx="4" class="ext-chip" stroke-width="1.5"/><text x="819.0" y="410.0" class="ext" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">MyMemory</text>
+<rect x="911.1" y="396.0" width="60.8" height="23" rx="4" class="ext-chip" stroke-width="1.5"/><text x="917.1" y="410.0" class="ext" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">DeepL</text>
+<rect x="45" y="554" width="335" height="137" rx="9" class="node" stroke-width="2"/>
+<text x="63.0" y="586.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Email Quota &amp; Rate Guard</text>
+<text x="63.0" y="611.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">atomic 250/day cap · 60s wait</text>
+<rect x="63.0" y="622.0" width="148.6" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="636.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/lib/email/</text>
+<rect x="63.0" y="651.0" width="60.8" height="23" rx="4" class="ext-chip" stroke-width="1.5"/><text x="69.0" y="665.0" class="ext" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">Brevo</text>
+<rect x="131.8" y="651.0" width="70.6" height="23" rx="4" class="ext-chip" stroke-width="1.5"/><text x="137.8" y="665.0" class="ext" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">Resend</text>
+<rect x="210.4" y="651.0" width="51.0" height="23" rx="4" class="ext-chip" stroke-width="1.5"/><text x="216.4" y="665.0" class="ext" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">SMTP</text>
+<rect x="420" y="554" width="335" height="154" rx="9" class="node" stroke-width="2"/>
+<text x="438.0" y="586.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Editorial Review</text>
+<text x="438.0" y="611.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Active queue &amp; domain approvals</text>
+<text x="438.0" y="636.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Purge File &amp; Delete controls</text>
+<rect x="438.0" y="647.0" width="158.4" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="444.0" y="661.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/app/editor/</text>
+<rect x="438.0" y="672.0" width="119.4" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="444.0" y="686.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/editor</text>
+<rect x="795" y="554" width="335" height="154" rx="9" class="node" stroke-width="2"/>
+<text x="813.0" y="586.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Admin &amp; Housekeeping</text>
+<text x="813.0" y="611.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">RBAC, actor audit logs + CSV</text>
+<text x="813.0" y="636.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">prune auth / files / old logs</text>
+<rect x="813.0" y="647.0" width="148.6" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="819.0" y="661.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/app/admin/</text>
+<rect x="813.0" y="672.0" width="109.6" height="23" rx="4" class="api-chip" stroke-width="1.5"/><text x="819.0" y="686.0" class="api" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="bold" text-anchor="start">/api/admin</text>
+<path class="node" stroke-width="2" d="M45,829 a167.5,13 0 0 0 335,0 v129 a167.5,13 0 0 1 -335,0 z"/>
+<path class="node" stroke-width="2" d="M45,829 a167.5,13 0 0 1 335,0 a167.5,13 0 0 1 -335,0 z"/>
+<text x="63.0" y="874.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">PostgreSQL (Drizzle)</text>
+<text x="63.0" y="899.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Neon (prod) · local / Docker</text>
+<text x="63.0" y="924.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">9 tables: users, sessions,</text>
+<text x="63.0" y="949.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">submissions, audit_logs, quota</text>
+<rect x="420" y="816" width="335" height="129" rx="9" class="node" stroke-width="2"/>
+<text x="438.0" y="848.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Browser</text>
+<rect x="438.0" y="859.0" width="90.1" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="444.0" y="873.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">src/app/</text>
+<text x="438.0" y="898.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">login-first + sidebar nav</text>
+<text x="438.0" y="923.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">/dashboard /editor /admin</text>
+<path class="node" stroke-width="2" d="M795,829 a167.5,13 0 0 0 335,0 v104 a167.5,13 0 0 1 -335,0 z"/>
+<path class="node" stroke-width="2" d="M795,829 a167.5,13 0 0 1 335,0 a167.5,13 0 0 1 -335,0 z"/>
+<text x="813.0" y="874.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">Private Manuscript Storage</text>
+<text x="813.0" y="899.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">Cloudflare KV (1 GB) · R2/S3</text>
+<text x="813.0" y="924.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="17" font-weight="normal" text-anchor="start">private PDF/DOCX (15–25 MB)</text>
+<rect x="45" y="1029" width="335" height="129" rx="9" class="node" stroke-width="2"/>
+<text x="63.0" y="1061.0" class="title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" font-weight="bold" text-anchor="start">CLI &amp; Seed Scripts</text>
+<rect x="63.0" y="1072.0" width="256.0" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="1086.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">npm run db:push / db:seed</text>
+<rect x="63.0" y="1097.0" width="207.2" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="1111.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">npm run admin:create</text>
+<rect x="63.0" y="1122.0" width="177.9" height="23" rx="4" class="chip" stroke-width="1.5"/><text x="69.0" y="1136.0" class="mono" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="16" font-weight="normal" text-anchor="start">npm run deploy:cf</text>
+<text x="430.0" y="1045.0" class="group-title" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="18" font-weight="bold" text-anchor="start">Legend</text>
+<path d="M430.0,1072.0 L476.0,1072.0" class="flow" stroke-width="2" fill="none" marker-end="url(#head-flow)"/>
+<text x="488.0" y="1077.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="15" font-weight="normal" text-anchor="start">Requests and data</text>
+<path d="M430.0,1102.0 L476.0,1102.0" class="loop" stroke-width="3" fill="none" marker-end="url(#head-loop)"/>
+<text x="488.0" y="1107.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="15" font-weight="normal" text-anchor="start">Fast-track submission flow</text>
+<path d="M430.0,1132.0 L476.0,1132.0" class="flow" stroke-width="2" fill="none" stroke-dasharray="9 6" marker-end="url(#head-flow)"/>
+<text x="488.0" y="1137.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="15" font-weight="normal" text-anchor="start">Migrates &amp; seeds</text>
+<rect x="430" y="1151" width="46" height="20" rx="4" class="node-ext" stroke-width="2"/>
+<text x="488.0" y="1167.0" class="body" font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="15" font-weight="normal" text-anchor="start">Outside service</text>
+</svg>
