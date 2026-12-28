@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FileX2,
   Loader2,
+  Search,
   ShieldCheck,
   Trash2,
   XCircle,
@@ -22,7 +23,9 @@ import {
 import { useI18n } from "@/components/I18nProvider";
 import { getLocalizedStatusLabel } from "@/lib/i18n/translations";
 import { TranslateButton } from "@/components/TranslateButton";
+import { PaginationBar } from "@/components/PaginationBar";
 import type { SubmissionStatus } from "@/db/schema";
+import type { PaginationMeta } from "@/lib/pagination";
 import { formatDateTime } from "@/lib/utils";
 
 interface QueueSubmission {
@@ -54,14 +57,30 @@ interface DomainRequestRow {
   userName: string;
 }
 
+const DEFAULT_PAGINATION: PaginationMeta = {
+  total: 0,
+  page: 1,
+  pageSize: 20,
+  totalPages: 1,
+  hasPrev: false,
+  hasNext: false,
+};
+
 export default function EditorPage() {
   const router = useRouter();
   const { lang, t } = useI18n();
   const [tab, setTab] = useState<"submissions" | "domains">("submissions");
   const [submissions, setSubmissions] = useState<QueueSubmission[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
   const [domainRequests, setDomainRequests] = useState<DomainRequestRow[]>([]);
-  const [statusFilter, setStatusFilter] = useState("");
+
+  // Default to ACTIVE (Under Review) so the queue stays focused as volume grows
+  const [statusFilter, setStatusFilter] = useState("ACTIVE");
   const [journalFilter, setJournalFilter] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
@@ -72,6 +91,14 @@ export default function EditorPage() {
   const [translatedTitleMap, setTranslatedTitleMap] = useState<
     Record<string, string | null>
   >({});
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setQuery(searchInput.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -89,8 +116,11 @@ export default function EditorPage() {
       }
 
       const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("pageSize", "20");
       if (statusFilter) params.set("status", statusFilter);
       if (journalFilter) params.set("journalSlug", journalFilter);
+      if (query) params.set("q", query);
 
       const [subRes, domRes] = await Promise.all([
         fetch(`/api/submissions?${params.toString()}`, { cache: "no-store" }),
@@ -99,14 +129,17 @@ export default function EditorPage() {
 
       const subData = await subRes.json();
       const domData = await domRes.json();
-      if (subRes.ok) setSubmissions(subData.submissions || []);
+      if (subRes.ok) {
+        setSubmissions(subData.submissions || []);
+        setPagination(subData.pagination || DEFAULT_PAGINATION);
+      }
       if (domRes.ok) setDomainRequests(domData.requests || []);
     } catch {
       setError("Unable to load editorial queue.");
     } finally {
       setLoading(false);
     }
-  }, [journalFilter, router, statusFilter]);
+  }, [journalFilter, page, query, router, statusFilter]);
 
   useEffect(() => {
     loadData();
@@ -238,7 +271,7 @@ export default function EditorPage() {
               : "border-transparent text-slate-500 hover:text-navy-900"
           }`}
         >
-          {t("editorTabSubmissions")} ({submissions.length})
+          {t("editorTabSubmissions")} ({pagination.total})
         </button>
         <button
           onClick={() => setTab("domains")}
@@ -260,12 +293,27 @@ export default function EditorPage() {
       {tab === "submissions" ? (
         <>
           <div className="mb-5 flex flex-wrap gap-3">
+            <div className="relative flex-1 min-w-[220px] max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                className="input-field pl-9"
+                placeholder={t("searchPlaceholderSubmissions")}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </div>
             <select
-              className="input-field max-w-[200px]"
+              className="input-field max-w-[220px]"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setStatusFilter(e.target.value);
+              }}
             >
+              <option value="ACTIVE">{t("filterActiveOnly")}</option>
               <option value="">{t("editorAllStatuses")}</option>
+              <option value="ARCHIVED">{t("filterArchivedOnly")}</option>
               <option value="IN_TRIAGE">{getLocalizedStatusLabel("IN_TRIAGE", lang)}</option>
               <option value="FAST_TRACKED">{getLocalizedStatusLabel("FAST_TRACKED", lang)}</option>
               <option value="TRANSFER">{getLocalizedStatusLabel("TRANSFER", lang)}</option>
@@ -276,7 +324,10 @@ export default function EditorPage() {
             <select
               className="input-field max-w-[260px]"
               value={journalFilter}
-              onChange={(e) => setJournalFilter(e.target.value)}
+              onChange={(e) => {
+                setPage(1);
+                setJournalFilter(e.target.value);
+              }}
             >
               <option value="">{t("editorAllJournals")}</option>
               {JOURNALS.map((j) => (
@@ -426,6 +477,8 @@ export default function EditorPage() {
               ))
             )}
           </div>
+
+          <PaginationBar pagination={pagination} onPageChange={setPage} />
         </>
       ) : (
         <div className="space-y-3">

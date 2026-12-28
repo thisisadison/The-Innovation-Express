@@ -1,10 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
+import { and, count, eq, ilike, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requireApiRole } from "@/lib/auth/guards";
 import { writeAuditLog } from "@/lib/audit";
+import {
+  buildPaginationMeta,
+  escapeLikePattern,
+  parsePagination,
+} from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  const auth = await requireApiRole(["ADMIN"]);
+  if (auth.error) return auth.error;
+
+  try {
+    const db = getDb();
+    const sp = req.nextUrl.searchParams;
+    const qRaw = (sp.get("q") || "").trim().slice(0, 120);
+    const tierParam = sp.get("tier") || "";
+    const { page, pageSize, offset } = parsePagination(sp, 25, 100);
+
+    const conditions: SQL[] = [];
+    if (tierParam === "ALLOW" || tierParam === "BLOCK") {
+      conditions.push(eq(schema.institutionDomains.tier, tierParam));
+    }
+    if (qRaw) {
+      const pattern = `%${escapeLikePattern(qRaw)}%`;
+      const cond = or(
+        ilike(schema.institutionDomains.domain, pattern),
+        ilike(schema.institutionDomains.institutionName, pattern)
+      );
+      if (cond) conditions.push(cond);
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const countQuery = db
+      .select({ value: count() })
+      .from(schema.institutionDomains);
+    const dataQuery = db.select().from(schema.institutionDomains);
+
+    const [totalRows, domains] = await Promise.all([
+      whereClause ? countQuery.where(whereClause) : countQuery,
+      (whereClause ? dataQuery.where(whereClause) : dataQuery)
+        .orderBy(
+          schema.institutionDomains.tier,
+          schema.institutionDomains.domain
+        )
+        .limit(pageSize)
+        .offset(offset),
+    ]);
+
+    const total = Number(totalRows[0]?.value ?? 0);
+    return NextResponse.json({
+      domains,
+      pagination: buildPaginationMeta(total, page, pageSize),
+    });
+  } catch (err) {
+    console.error("GET /api/admin/domains error:", err);
+    return NextResponse.json(
+      { error: "Unable to load domain rules." },
+      { status: 500 }
+    );
+  }
+}
 
 const addDomainSchema = z.object({
   domain: z

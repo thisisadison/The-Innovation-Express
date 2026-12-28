@@ -37,6 +37,41 @@ export const TRANSLATIONS = {
     translationError: "Translation unavailable right now.",
     translatedBadge: "Translated",
 
+    // Pagination & Search
+    pageShowing: "Showing",
+    pageOf: "of",
+    pagePrev: "Previous",
+    pageNext: "Next",
+    searchPlaceholderSubmissions: "Search title, author, email, or institution...",
+    searchPlaceholderUsers: "Search name, email, or domain...",
+    searchPlaceholderDomains: "Search domain or institution...",
+    searchPlaceholderLogs: "Search action, type, or target...",
+    filterActiveOnly: "Active / Under Review",
+    filterArchivedOnly: "Resolved / Archive",
+    filterAllRoles: "All roles",
+    filterAllTiers: "All tiers",
+
+    // Admin Housekeeping
+    hkTitle: "Storage & Data Housekeeping",
+    hkSub:
+      "Keep database tables and manuscript storage bounded so the portal stays fast over time.",
+    hkStorageLabel: "Stored Manuscript Files",
+    hkStorageOf: "of 1 GB free KV limit",
+    hkExpiredAuthLabel: "Expired Auth Rows",
+    hkExpiredAuthSub: "Expired sessions, used/expired OTPs, and stale rate limits",
+    hkPruneAuthBtn: "Clean Up Expired Rows",
+    hkOldFilesLabel: "Resolved PDFs (>30 days)",
+    hkOldFilesSub:
+      "Files on finalized submissions (text & review history stay intact)",
+    hkPurgeFilesBtn: "Purge Resolved Files",
+    hkOldLogsLabel: "Audit Logs (>90 days)",
+    hkOldLogsSub: "Export CSV before trimming old records",
+    hkExportCsvBtn: "Export CSV",
+    hkPruneLogsBtn: "Prune Logs (>90d)",
+    hkDoneAuth: "Cleaned up expired auth rows.",
+    hkDoneFiles: "Purged old manuscript files.",
+    hkDoneLogs: "Pruned old audit logs.",
+
     // Status labels
     status_DRAFT: "Draft",
     status_SUBMITTED: "Submitted",
@@ -322,6 +357,39 @@ export const TRANSLATIONS = {
     showOriginal: "显示原文",
     translationError: "暂时无法翻译，请稍后重试。",
     translatedBadge: "已翻译",
+
+    // Pagination & Search
+    pageShowing: "显示",
+    pageOf: "/",
+    pagePrev: "上一页",
+    pageNext: "下一页",
+    searchPlaceholderSubmissions: "搜索标题、作者、邮箱或机构...",
+    searchPlaceholderUsers: "搜索姓名、邮箱或域名...",
+    searchPlaceholderDomains: "搜索域名或机构...",
+    searchPlaceholderLogs: "搜索操作、类型或对象...",
+    filterActiveOnly: "待处理 / 审核中",
+    filterArchivedOnly: "已办结 / 归档",
+    filterAllRoles: "全部角色",
+    filterAllTiers: "全部层级",
+
+    // Admin Housekeeping
+    hkTitle: "存储与数据维护",
+    hkSub: "定期清理过期会话与已办结稿件文件，确保平台长期高效运行。",
+    hkStorageLabel: "已存稿件文件",
+    hkStorageOf: "（免费 KV 上限 1 GB）",
+    hkExpiredAuthLabel: "过期认证记录",
+    hkExpiredAuthSub: "已过期会话、已使用或过期验证码及旧限流记录",
+    hkPruneAuthBtn: "清理过期记录",
+    hkOldFilesLabel: "已办结稿件文件 (>30 天)",
+    hkOldFilesSub: "仅删除大文件，保留文字元数据与审核记录",
+    hkPurgeFilesBtn: "清理旧文件",
+    hkOldLogsLabel: "审计日志 (>90 天)",
+    hkOldLogsSub: "建议先导出 CSV 备份再裁剪旧日志",
+    hkExportCsvBtn: "导出 CSV",
+    hkPruneLogsBtn: "清理旧日志 (>90天)",
+    hkDoneAuth: "已清理过期认证记录。",
+    hkDoneFiles: "已清理旧稿件文件。",
+    hkDoneLogs: "已清理旧审计日志。",
 
     // Status labels
     status_DRAFT: "草稿",

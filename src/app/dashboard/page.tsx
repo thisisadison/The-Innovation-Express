@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   FileText,
   Loader2,
   Plus,
+  Search,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
@@ -15,7 +16,9 @@ import { getJournalName } from "@/lib/journals";
 import { getStatusBadgeClass } from "@/lib/submissions/state";
 import { useI18n } from "@/components/I18nProvider";
 import { getLocalizedStatusLabel } from "@/lib/i18n/translations";
+import { PaginationBar } from "@/components/PaginationBar";
 import type { SubmissionStatus } from "@/db/schema";
+import type { PaginationMeta } from "@/lib/pagination";
 import { formatDateTime } from "@/lib/utils";
 import { formatBytes } from "@/lib/storage/validation";
 
@@ -41,43 +44,77 @@ interface SubmissionRow {
   createdAt: string;
 }
 
+const DEFAULT_PAGINATION: PaginationMeta = {
+  total: 0,
+  page: 1,
+  pageSize: 10,
+  totalPages: 1,
+  hasPrev: false,
+  hasNext: false,
+};
+
 export default function DashboardPage() {
   const router = useRouter();
   const { lang, t } = useI18n();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
+  const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
+  const [searchInput, setSearchInput] = useState("");
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setQuery(searchInput.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const loadData = useCallback(async () => {
+    setError(null);
+    try {
+      if (!user) {
         const meRes = await fetch("/api/auth/me", { cache: "no-store" });
         if (meRes.status === 401) {
           router.push("/login");
           return;
         }
         const meData = await meRes.json();
-        const subRes = await fetch("/api/submissions", { cache: "no-store" });
-        const subData = await subRes.json();
-        if (!active) return;
         setUser(meData.user);
-        if (subRes.ok) setSubmissions(subData.submissions || []);
-        else setError(subData.error || "Unable to load submissions.");
-      } catch {
-        if (active) setError("Unable to load dashboard.");
-      } finally {
-        if (active) setLoading(false);
       }
-    }
-    load();
-    return () => {
-      active = false;
-    };
-  }, [router]);
 
-  if (loading) {
+      const params = new URLSearchParams();
+      params.set("page", String(page));
+      params.set("pageSize", "10");
+      if (statusFilter) params.set("status", statusFilter);
+      if (query) params.set("q", query);
+
+      const subRes = await fetch(`/api/submissions?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const subData = await subRes.json();
+      if (subRes.ok) {
+        setSubmissions(subData.submissions || []);
+        setPagination(subData.pagination || DEFAULT_PAGINATION);
+      } else {
+        setError(subData.error || "Unable to load submissions.");
+      }
+    } catch {
+      setError("Unable to load dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query, router, statusFilter, user]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  if (loading && !user) {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -146,10 +183,37 @@ export default function DashboardPage() {
       )}
 
       <div className="card overflow-hidden">
-        <div className="border-b border-slate-200 bg-slate-50 px-6 py-4">
+        <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-sm font-semibold text-navy-900">
-            {t("dashListTitle")} ({submissions.length})
+            {t("dashListTitle")} ({pagination.total})
           </h2>
+          <div className="flex flex-wrap gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                className="input-field py-1.5 pl-8 text-xs w-56"
+                placeholder={t("searchPlaceholderSubmissions")}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </div>
+            <select
+              className="input-field py-1.5 text-xs w-auto"
+              value={statusFilter}
+              onChange={(e) => {
+                setPage(1);
+                setStatusFilter(e.target.value);
+              }}
+            >
+              <option value="">{t("editorAllStatuses")}</option>
+              <option value="ACTIVE">{t("filterActiveOnly")}</option>
+              <option value="ARCHIVED">{t("filterArchivedOnly")}</option>
+              <option value="DRAFT">{getLocalizedStatusLabel("DRAFT", lang)}</option>
+              <option value="FAST_TRACKED">{getLocalizedStatusLabel("FAST_TRACKED", lang)}</option>
+              <option value="DECLINED">{getLocalizedStatusLabel("DECLINED", lang)}</option>
+            </select>
+          </div>
         </div>
 
         {submissions.length === 0 ? (
@@ -159,7 +223,7 @@ export default function DashboardPage() {
               {t("dashEmptyTitle")}
             </p>
             <p className="mt-1 text-xs text-slate-500">{t("dashEmptySub")}</p>
-            {canSubmit && (
+            {canSubmit && !query && !statusFilter && (
               <Link href="/submit" className="btn-primary mt-5">
                 {t("dashStartBtn")}
               </Link>
@@ -205,6 +269,12 @@ export default function DashboardPage() {
                 </span>
               </Link>
             ))}
+          </div>
+        )}
+
+        {pagination.total > 0 && (
+          <div className="border-t border-slate-200 bg-slate-50/50 px-6 pb-3">
+            <PaginationBar pagination={pagination} onPageChange={setPage} />
           </div>
         )}
       </div>

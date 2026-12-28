@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import {
@@ -11,6 +11,11 @@ import { isValidJournalSlug } from "@/lib/journals";
 import { SUBMISSION_STATUSES, type SubmissionStatus } from "@/db/schema";
 import { runAutomatedScreening } from "@/lib/screening";
 import { writeAuditLog } from "@/lib/audit";
+import {
+  buildPaginationMeta,
+  escapeLikePattern,
+  parsePagination,
+} from "@/lib/pagination";
 
 export const dynamic = "force-dynamic";
 
@@ -43,15 +48,36 @@ export async function GET(req: NextRequest) {
 
   try {
     const db = getDb();
-    const statusParam = req.nextUrl.searchParams.get("status") || "";
-    const journalParam = req.nextUrl.searchParams.get("journalSlug") || "";
+    const sp = req.nextUrl.searchParams;
+    const statusParam = sp.get("status") || "";
+    const journalParam = sp.get("journalSlug") || "";
+    const qRaw = (sp.get("q") || "").trim().slice(0, 120);
+    const { page, pageSize, offset } = parsePagination(sp, 20, 50);
 
     const conditions: SQL[] = [];
     if (!isEditorOrAdmin(auth.user.role)) {
       // Anti-IDOR: authors only ever see their own submissions
       conditions.push(eq(schema.submissions.authorId, auth.user.id));
     }
-    if (
+
+    if (statusParam === "ACTIVE") {
+      conditions.push(
+        inArray(schema.submissions.status, [
+          "IN_TRIAGE",
+          "SUBMITTED",
+          "SCREENING",
+        ])
+      );
+    } else if (statusParam === "ARCHIVED") {
+      conditions.push(
+        inArray(schema.submissions.status, [
+          "FAST_TRACKED",
+          "TRANSFER",
+          "STANDARD_TRACK",
+          "DECLINED",
+        ])
+      );
+    } else if (
       statusParam &&
       (SUBMISSION_STATUSES as readonly string[]).includes(statusParam)
     ) {
@@ -59,11 +85,31 @@ export async function GET(req: NextRequest) {
         eq(schema.submissions.status, statusParam as SubmissionStatus)
       );
     }
+
     if (journalParam && isValidJournalSlug(journalParam)) {
       conditions.push(eq(schema.submissions.journalSlug, journalParam));
     }
 
-    const baseQuery = db
+    if (qRaw) {
+      const pattern = `%${escapeLikePattern(qRaw)}%`;
+      const searchCond = or(
+        ilike(schema.submissions.title, pattern),
+        ilike(schema.users.fullName, pattern),
+        ilike(schema.users.email, pattern),
+        ilike(schema.users.institutionName, pattern),
+        ilike(schema.users.verifiedDomain, pattern)
+      );
+      if (searchCond) conditions.push(searchCond);
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const countQuery = db
+      .select({ value: count() })
+      .from(schema.submissions)
+      .innerJoin(schema.users, eq(schema.submissions.authorId, schema.users.id));
+
+    const dataQuery = db
       .select({
         id: schema.submissions.id,
         authorId: schema.submissions.authorId,
@@ -92,14 +138,19 @@ export async function GET(req: NextRequest) {
       .from(schema.submissions)
       .innerJoin(schema.users, eq(schema.submissions.authorId, schema.users.id));
 
-    const rows =
-      conditions.length > 0
-        ? await baseQuery
-            .where(and(...conditions))
-            .orderBy(desc(schema.submissions.createdAt))
-        : await baseQuery.orderBy(desc(schema.submissions.createdAt));
+    const [totalRows, rows] = await Promise.all([
+      whereClause ? countQuery.where(whereClause) : countQuery,
+      (whereClause ? dataQuery.where(whereClause) : dataQuery)
+        .orderBy(desc(schema.submissions.createdAt))
+        .limit(pageSize)
+        .offset(offset),
+    ]);
 
-    return NextResponse.json({ submissions: rows });
+    const total = Number(totalRows[0]?.value ?? 0);
+    return NextResponse.json({
+      submissions: rows,
+      pagination: buildPaginationMeta(total, page, pageSize),
+    });
   } catch (err) {
     console.error("GET /api/submissions error:", err);
     return NextResponse.json(
