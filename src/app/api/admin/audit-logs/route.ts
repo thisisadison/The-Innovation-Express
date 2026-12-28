@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, ilike, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireApiRole } from "@/lib/auth/guards";
 import {
@@ -27,26 +27,55 @@ export async function GET(req: NextRequest) {
       const cond = or(
         ilike(schema.auditLogs.action, pattern),
         ilike(schema.auditLogs.targetType, pattern),
-        ilike(schema.auditLogs.targetId, pattern)
+        ilike(schema.auditLogs.targetId, pattern),
+        ilike(schema.users.fullName, pattern),
+        ilike(schema.users.email, pattern)
       );
       if (cond) conditions.push(cond);
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
+    const selectFields = {
+      id: schema.auditLogs.id,
+      action: schema.auditLogs.action,
+      actorId: schema.auditLogs.actorId,
+      actorName: schema.users.fullName,
+      actorEmail: schema.users.email,
+      actorRole: schema.users.role,
+      targetType: schema.auditLogs.targetType,
+      targetId: schema.auditLogs.targetId,
+      metadata: schema.auditLogs.metadata,
+      createdAt: schema.auditLogs.createdAt,
+    };
+
     if (format === "csv") {
       const qCsv = db
-        .select()
-        .from(schema.auditLogs);
+        .select(selectFields)
+        .from(schema.auditLogs)
+        .leftJoin(schema.users, eq(schema.auditLogs.actorId, schema.users.id));
       const rows = await (whereClause ? qCsv.where(whereClause) : qCsv)
         .orderBy(desc(schema.auditLogs.createdAt))
         .limit(2000);
 
       const csv = toCsv(
-        ["created_at", "action", "actor_id", "target_type", "target_id", "metadata"],
+        [
+          "created_at",
+          "action",
+          "actor_name",
+          "actor_email",
+          "actor_role",
+          "actor_id",
+          "target_type",
+          "target_id",
+          "metadata",
+        ],
         rows.map((r) => [
           r.createdAt.toISOString(),
           r.action,
+          r.actorName ?? "",
+          r.actorEmail ?? "",
+          r.actorRole ?? "",
           r.actorId ?? "",
           r.targetType,
           r.targetId ?? "",
@@ -66,8 +95,14 @@ export async function GET(req: NextRequest) {
     }
 
     const { page, pageSize, offset } = parsePagination(sp, 25, 100);
-    const countQuery = db.select({ value: count() }).from(schema.auditLogs);
-    const dataQuery = db.select().from(schema.auditLogs);
+    const countQuery = db
+      .select({ value: count() })
+      .from(schema.auditLogs)
+      .leftJoin(schema.users, eq(schema.auditLogs.actorId, schema.users.id));
+    const dataQuery = db
+      .select(selectFields)
+      .from(schema.auditLogs)
+      .leftJoin(schema.users, eq(schema.auditLogs.actorId, schema.users.id));
 
     const [totalRows, auditLogs] = await Promise.all([
       whereClause ? countQuery.where(whereClause) : countQuery,

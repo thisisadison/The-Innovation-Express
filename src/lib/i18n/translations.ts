@@ -45,7 +45,7 @@ export const TRANSLATIONS = {
     searchPlaceholderSubmissions: "Search title, author, email, or institution...",
     searchPlaceholderUsers: "Search name, email, or domain...",
     searchPlaceholderDomains: "Search domain or institution...",
-    searchPlaceholderLogs: "Search action, type, or target...",
+    searchPlaceholderLogs: "Search action, actor, or target...",
     filterActiveOnly: "Active / Under Review",
     filterArchivedOnly: "Resolved / Archive",
     filterAllRoles: "All roles",
@@ -281,6 +281,8 @@ export const TRANSLATIONS = {
     adminThJoined: "Joined",
     adminAuditTitle: "Recent Audit Logs",
     adminThTime: "Time",
+    adminThActor: "Actor",
+    adminActorSystem: "System / Guest",
     adminThTarget: "Target",
 
     // Account / Settings page
@@ -366,7 +368,7 @@ export const TRANSLATIONS = {
     searchPlaceholderSubmissions: "搜索标题、作者、邮箱或机构...",
     searchPlaceholderUsers: "搜索姓名、邮箱或域名...",
     searchPlaceholderDomains: "搜索域名或机构...",
-    searchPlaceholderLogs: "搜索操作、类型或对象...",
+    searchPlaceholderLogs: "搜索操作、操作人或对象...",
     filterActiveOnly: "待处理 / 审核中",
     filterArchivedOnly: "已办结 / 归档",
     filterAllRoles: "全部角色",
@@ -590,6 +592,8 @@ export const TRANSLATIONS = {
     adminThJoined: "注册时间",
     adminAuditTitle: "最近审计日志",
     adminThTime: "时间",
+    adminThActor: "操作人",
+    adminActorSystem: "系统 / 访客",
     adminThTarget: "对象",
 
     // Account / Settings page

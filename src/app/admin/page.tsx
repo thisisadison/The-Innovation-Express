@@ -71,6 +71,10 @@ interface UserRow {
 interface AuditLogRow {
   id: string;
   action: string;
+  actorId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  actorRole: string | null;
   targetType: string;
   targetId: string | null;
   createdAt: string;
@@ -803,6 +807,7 @@ export default function AdminPage() {
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="px-4 py-2 font-semibold">{t("adminThTime")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThActor")}</th>
                 <th className="px-4 py-2 font-semibold">{t("adminThAction")}</th>
                 <th className="px-4 py-2 font-semibold">{t("adminThTarget")}</th>
               </tr>
@@ -812,6 +817,28 @@ export default function AdminPage() {
                 <tr key={log.id}>
                   <td className="px-4 py-2 text-slate-500 whitespace-nowrap">
                     {formatDateTime(log.createdAt)}
+                  </td>
+                  <td className="px-4 py-2">
+                    {log.actorName || log.actorEmail ? (
+                      <div>
+                        <div className="font-medium text-navy-900">
+                          {log.actorName || log.actorEmail}
+                        </div>
+                        {log.actorEmail && (
+                          <div className="text-[11px] text-slate-500">
+                            {log.actorEmail}
+                          </div>
+                        )}
+                      </div>
+                    ) : log.actorId ? (
+                      <span className="font-mono text-slate-500">
+                        {log.actorId}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">
+                        {t("adminActorSystem")}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-2 font-mono font-medium text-navy-900">
                     {log.action}
