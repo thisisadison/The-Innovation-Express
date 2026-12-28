@@ -567,19 +567,19 @@ export default function AdminPage() {
             <Shield className="h-5 w-5 text-navy-900" />
             {t("adminDomainsTitle")} ({domainsPagination.total})
           </h2>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                className="input-field py-1.5 pl-8 text-xs w-52"
+                className="input-field py-1.5 pl-9 text-xs"
                 placeholder={t("searchPlaceholderDomains")}
                 value={domainSearchInput}
                 onChange={(e) => setDomainSearchInput(e.target.value)}
               />
             </div>
             <select
-              className="input-field py-1.5 text-xs w-auto"
+              className="input-field py-1.5 text-xs w-auto min-w-[130px]"
               value={domainTier}
               onChange={(e) => {
                 setDomainsPage(1);
@@ -696,19 +696,19 @@ export default function AdminPage() {
             <Database className="h-4 w-4 text-navy-900" />
             {t("adminUsersTitle")} ({usersPagination.total})
           </h2>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                className="input-field py-1.5 pl-8 text-xs w-52"
+                className="input-field py-1.5 pl-9 text-xs"
                 placeholder={t("searchPlaceholderUsers")}
                 value={userSearchInput}
                 onChange={(e) => setUserSearchInput(e.target.value)}
               />
             </div>
             <select
-              className="input-field py-1.5 text-xs w-auto"
+              className="input-field py-1.5 text-xs w-auto min-w-[130px]"
               value={userRoleFilter}
               onChange={(e) => {
                 setUsersPage(1);
@@ -777,12 +777,12 @@ export default function AdminPage() {
           <h2 className="font-semibold text-navy-900">
             {t("adminAuditTitle")} ({logsPagination.total})
           </h2>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                className="input-field py-1.5 pl-8 text-xs w-52"
+                className="input-field py-1.5 pl-9 text-xs"
                 placeholder={t("searchPlaceholderLogs")}
                 value={logSearchInput}
                 onChange={(e) => setLogSearchInput(e.target.value)}

@@ -187,19 +187,19 @@ export default function DashboardPage() {
           <h2 className="text-sm font-semibold text-navy-900">
             {t("dashListTitle")} ({pagination.total})
           </h2>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                className="input-field py-1.5 pl-8 text-xs w-56"
+                className="input-field py-1.5 pl-9 text-xs"
                 placeholder={t("searchPlaceholderSubmissions")}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
               />
             </div>
             <select
-              className="input-field py-1.5 text-xs w-auto"
+              className="input-field py-1.5 text-xs w-auto min-w-[130px]"
               value={statusFilter}
               onChange={(e) => {
                 setPage(1);
