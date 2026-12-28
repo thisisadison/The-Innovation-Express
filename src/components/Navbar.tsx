@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { LanguageToggle, useI18n } from "@/components/I18nProvider";
+import { getLocalizedRoleLabel } from "@/lib/i18n/translations";
 
 interface NavUser {
   id: string;
@@ -18,6 +20,7 @@ interface NavUser {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { lang, t } = useI18n();
   const [user, setUser] = useState<NavUser | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -63,10 +66,10 @@ export function Navbar() {
             </div>
             <div className="leading-tight">
               <span className="block text-sm font-bold tracking-tight text-navy-900">
-                The Innovation
+                {t("brandTitle")}
               </span>
               <span className="block text-[10px] font-semibold uppercase tracking-widest text-blue-600">
-                Express Portal
+                {t("brandSub")}
               </span>
             </div>
           </Link>
@@ -81,7 +84,7 @@ export function Navbar() {
                     : "text-slate-600 hover:bg-slate-50 hover:text-navy-900"
                 }`}
               >
-                My Submissions
+                {t("navMySubmissions")}
               </Link>
               {(user.role === "EDITOR" || user.role === "ADMIN") && (
                 <Link
@@ -92,7 +95,7 @@ export function Navbar() {
                       : "text-slate-600 hover:bg-slate-50 hover:text-navy-900"
                   }`}
                 >
-                  Editor Triage
+                  {t("navEditorTriage")}
                 </Link>
               )}
               {user.role === "ADMIN" && (
@@ -104,27 +107,38 @@ export function Navbar() {
                       : "text-slate-600 hover:bg-slate-50 hover:text-navy-900"
                   }`}
                 >
-                  Admin Console
+                  {t("navAdminConsole")}
                 </Link>
               )}
+              <Link
+                href="/account"
+                className={`rounded-md px-3 py-1.5 font-medium transition ${
+                  pathname.startsWith("/account")
+                    ? "bg-slate-100 text-navy-900"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+                }`}
+              >
+                {t("navMyAccount")}
+              </Link>
             </nav>
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <LanguageToggle />
           {!loaded ? (
-            <div className="h-8 w-24 animate-pulse rounded-md bg-slate-100" />
+            <div className="h-8 w-20 animate-pulse rounded-md bg-slate-100" />
           ) : user ? (
             <>
               <span className="hidden sm:inline-flex items-center rounded-md bg-navy-900 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                {user.role}
+                {getLocalizedRoleLabel(user.role, lang)}
               </span>
               <button
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign out
+                {t("navSignOut")}
               </button>
             </>
           ) : null}

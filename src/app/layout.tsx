@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Navbar } from "@/components/Navbar";
+import { I18nProvider } from "@/components/I18nProvider";
+import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "The Innovation Express — Fast-Track Submission Portal",
@@ -24,21 +25,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-slate-200 bg-white py-6 mt-16">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-            <p>
-              The Innovation Express &mdash; Fast-Track Portal for{" "}
-              <span className="font-medium text-slate-700">The Innovation</span>{" "}
-              Journal Family
-            </p>
-            <p>
-              Stage 1: Institutional Email Domain Verification &bull; Confidential Manuscripts
-            </p>
-          </div>
-        </footer>
+      <body className="min-h-screen bg-slate-50 text-slate-900">
+        <I18nProvider>
+          <AppShell>{children}</AppShell>
+        </I18nProvider>
       </body>
     </html>
   );

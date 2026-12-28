@@ -50,7 +50,7 @@ export function getStatusLabel(status: SubmissionStatus): string {
     case "SCREENING":
       return "Screening";
     case "IN_TRIAGE":
-      return "In Triage";
+      return "Under Review";
     case "FAST_TRACKED":
       return "Fast-Tracked";
     case "TRANSFER":

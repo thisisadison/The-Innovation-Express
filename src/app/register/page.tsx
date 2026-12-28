@@ -14,6 +14,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { useI18n } from "@/components/I18nProvider";
+import { useAuth } from "@/components/AppShell";
 
 interface DomainCheckResult {
   tier: "ALLOW" | "PENDING_REVIEW" | "BLOCK";
@@ -25,6 +27,8 @@ interface DomainCheckResult {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useI18n();
+  const { refreshUser } = useAuth();
   const [step, setStep] = useState<"email" | "verify">("email");
   const [email, setEmail] = useState("");
   const [domainCheck, setDomainCheck] = useState<DomainCheckResult | null>(null);
@@ -125,7 +129,8 @@ export default function RegisterPage() {
         setError(data.error || "Registration failed.");
         return;
       }
-      router.push("/dashboard");
+      await refreshUser();
+      router.push("/");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -141,19 +146,16 @@ export default function RegisterPage() {
         className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-navy-900"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Home
+        {t("backToSignIn")}
       </Link>
       <div className="mb-8 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-white">
           <MailCheck className="h-5 w-5" />
         </div>
         <h1 className="font-serif text-2xl font-bold text-navy-900">
-          Institutional Author Registration
+          {t("regTitle")}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600">
-          Verify your university, observatory, or research institute email for
-          Fast-Track access.
-        </p>
+        <p className="mt-1.5 text-sm text-slate-600">{t("regSub")}</p>
       </div>
 
       {/* Stepper */}
@@ -165,7 +167,7 @@ export default function RegisterPage() {
               : "bg-emerald-50 text-emerald-700 border border-emerald-200"
           }`}
         >
-          1. Institutional Email
+          {t("regStep1")}
         </span>
         <span className="h-px w-8 bg-slate-300" />
         <span
@@ -175,7 +177,7 @@ export default function RegisterPage() {
               : "bg-slate-100 text-slate-500"
           }`}
         >
-          2. OTP &amp; Account
+          {t("regStep2")}
         </span>
       </div>
 
@@ -198,7 +200,7 @@ export default function RegisterPage() {
                 htmlFor="email"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Institutional Email Address
+                {t("regEmailLabel")}
               </label>
               <input
                 id="email"
@@ -217,7 +219,7 @@ export default function RegisterPage() {
                   onClick={() => checkDomainLive(email)}
                   className="text-xs font-medium text-blue-600 hover:underline"
                 >
-                  {checkingDomain ? "Checking domain..." : "Check domain eligibility"}
+                  {checkingDomain ? t("regCheckingDomain") : t("regCheckDomain")}
                 </button>
               </div>
             </div>
@@ -244,12 +246,9 @@ export default function RegisterPage() {
                   )}
                   <div>
                     <p className="font-semibold">
-                      {domainCheck.tier === "ALLOW" &&
-                        "Verified Institutional Domain"}
-                      {domainCheck.tier === "PENDING_REVIEW" &&
-                        "Domain Requires Quick Editorial Review"}
-                      {domainCheck.tier === "BLOCK" &&
-                        "Personal / Disposable Email Not Eligible"}
+                      {domainCheck.tier === "ALLOW" && t("regTierAllow")}
+                      {domainCheck.tier === "PENDING_REVIEW" && t("regTierPending")}
+                      {domainCheck.tier === "BLOCK" && t("regTierBlock")}
                     </p>
                     <p className="mt-0.5 text-xs opacity-90">
                       {domainCheck.reason}
@@ -269,11 +268,11 @@ export default function RegisterPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Sending verification code...
+                  {t("regSendingOtp")}
                 </>
               ) : (
                 <>
-                  Send 6-Digit Verification Code
+                  {t("regSendOtp")}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -294,7 +293,7 @@ export default function RegisterPage() {
                 }}
                 className="text-blue-600 hover:underline"
               >
-                Change
+                {t("regChangeEmail")}
               </button>
             </div>
 
@@ -303,7 +302,7 @@ export default function RegisterPage() {
                 htmlFor="otpCode"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                6-Digit Verification Code
+                {t("regOtpLabel")}
               </label>
               <input
                 id="otpCode"
@@ -318,10 +317,7 @@ export default function RegisterPage() {
                   setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
               />
-              <p className="mt-1 text-xs text-slate-500">
-                In local console mode, check the server terminal output (or Mailpit at{" "}
-                <code>localhost:8025</code>).
-              </p>
+              <p className="mt-1 text-xs text-slate-500">{t("regOtpHint")}</p>
             </div>
 
             <div>
@@ -329,7 +325,7 @@ export default function RegisterPage() {
                 htmlFor="fullName"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Full Name
+                {t("regFullNameLabel")}
               </label>
               <input
                 id="fullName"
@@ -347,7 +343,7 @@ export default function RegisterPage() {
                 htmlFor="password"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Password (min 10 characters)
+                {t("regPasswordLabel")}
               </label>
               <input
                 id="password"
@@ -355,7 +351,7 @@ export default function RegisterPage() {
                 minLength={10}
                 required
                 className="input-field"
-                placeholder="Create a strong password"
+                placeholder={t("regPasswordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -364,11 +360,11 @@ export default function RegisterPage() {
             {domainCheck?.tier === "PENDING_REVIEW" && (
               <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/70 p-4">
                 <p className="text-xs font-semibold text-amber-900">
-                  Institution Approval Request (Amber Domain)
+                  {t("regAmberBoxTitle")}
                 </p>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Institution / Lab Name
+                    {t("regInstLabel")}
                   </label>
                   <input
                     type="text"
@@ -381,7 +377,7 @@ export default function RegisterPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Official Website URL (optional)
+                    {t("regEvidenceLabel")}
                   </label>
                   <input
                     type="url"
@@ -399,7 +395,8 @@ export default function RegisterPage() {
                 htmlFor="orcid"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                ORCID iD <span className="text-slate-400 font-normal">(optional)</span>
+                {t("regOrcidLabel")}{" "}
+                <span className="text-slate-400 font-normal">({t("optional")})</span>
               </label>
               <input
                 id="orcid"
@@ -419,19 +416,19 @@ export default function RegisterPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Verifying &amp; creating account...
+                  {t("regCompletingBtn")}
                 </>
               ) : (
-                "Verify Email & Create Account"
+                t("regCompleteBtn")
               )}
             </button>
           </form>
         )}
 
         <p className="mt-6 text-center text-xs text-slate-500">
-          Already verified?{" "}
+          {t("regAlreadyVerified")}{" "}
           <Link href="/login" className="font-medium text-blue-600 hover:underline">
-            Sign in
+            {t("regSignInLink")}
           </Link>
         </p>
       </div>

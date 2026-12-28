@@ -4,8 +4,10 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { useI18n } from "@/components/I18nProvider";
 
 export default function ResetPasswordPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState<"request" | "confirm" | "done">("request");
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -69,14 +71,14 @@ export default function ResetPasswordPage() {
         className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition hover:text-navy-900"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Home
+        {t("backToSignIn")}
       </Link>
       <div className="mb-8 text-center">
         <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-white">
           <KeyRound className="h-5 w-5" />
         </div>
         <h1 className="font-serif text-2xl font-bold text-navy-900">
-          Reset Password
+          {t("resetTitle")}
         </h1>
       </div>
 
@@ -96,7 +98,7 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleRequest} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Account Email
+                {t("resetEmailLabel")}
               </label>
               <input
                 type="email"
@@ -109,7 +111,7 @@ export default function ResetPasswordPage() {
             <TurnstileWidget onToken={setTurnstileToken} />
             <button type="submit" disabled={loading} className="btn-primary w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Send Reset Code
+              {t("resetSendBtn")}
             </button>
           </form>
         )}
@@ -118,7 +120,7 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleConfirm} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                6-Digit Reset Code
+                {t("resetOtpLabel")}
               </label>
               <input
                 type="text"
@@ -134,7 +136,7 @@ export default function ResetPasswordPage() {
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                New Password (min 10 characters)
+                {t("resetNewPasswordLabel")}
               </label>
               <input
                 type="password"
@@ -147,19 +149,16 @@ export default function ResetPasswordPage() {
             </div>
             <button type="submit" disabled={loading} className="btn-primary w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Update Password
+              {t("resetUpdateBtn")}
             </button>
           </form>
         )}
 
         {step === "done" && (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-slate-700">
-              Your password has been updated and all previous sessions have been
-              signed out.
-            </p>
+            <p className="text-sm text-slate-700">{t("resetDoneMsg")}</p>
             <Link href="/login" className="btn-primary w-full">
-              Return to Sign In
+              {t("resetReturnBtn")}
             </Link>
           </div>
         )}

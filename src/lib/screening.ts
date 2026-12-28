@@ -28,7 +28,7 @@ export async function runAutomatedScreening(
       stage: "stage1_bypass",
       passed: true,
       flags: [],
-      notes: "Stage 1 active: verified institutional email passed directly to editorial triage.",
+      notes: "Stage 1 active: verified institutional email passed directly to editorial review.",
       checkedAt: new Date().toISOString(),
     },
   };

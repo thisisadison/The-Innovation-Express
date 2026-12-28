@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Upload } from "lucide-react";
 import { JOURNALS } from "@/lib/journals";
 import { formatBytes, MAX_MANUSCRIPT_SIZE_BYTES } from "@/lib/storage/validation";
+import { useI18n } from "@/components/I18nProvider";
 
 export default function SubmitPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [journalSlug, setJournalSlug] = useState("innovation-astronomy");
   const [title, setTitle] = useState("");
   const [abstract, setAbstract] = useState("");
@@ -101,7 +103,7 @@ export default function SubmitPage() {
       }
 
       if (submitImmediately) {
-        setProgress("Submitting to editorial triage...");
+        setProgress("Submitting for editorial review...");
         const subRes = await fetch(`/api/submissions/${submissionId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -130,17 +132,14 @@ export default function SubmitPage() {
         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-navy-900 mb-6"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to My Submissions
+        {t("backToMySubmissions")}
       </Link>
 
       <div className="mb-8">
         <h1 className="font-serif text-3xl font-bold text-navy-900">
-          New Fast-Track Submission
+          {t("submitTitle")}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600">
-          Submit a concise breakthrough pitch and private manuscript directly to
-          editors for accelerated triage.
-        </p>
+        <p className="mt-1.5 text-sm text-slate-600">{t("submitSub")}</p>
       </div>
 
       <form
@@ -164,7 +163,7 @@ export default function SubmitPage() {
             htmlFor="journalSlug"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            Target Journal
+            {t("submitJournalLabel")}
           </label>
           <select
             id="journalSlug"
@@ -185,7 +184,7 @@ export default function SubmitPage() {
             htmlFor="title"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            Manuscript Title
+            {t("submitTitleLabel")}
           </label>
           <input
             id="title"
@@ -205,7 +204,7 @@ export default function SubmitPage() {
             htmlFor="abstract"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            Abstract
+            {t("submitAbstractLabel")}
           </label>
           <textarea
             id="abstract"
@@ -225,7 +224,7 @@ export default function SubmitPage() {
             htmlFor="significancePitch"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            Significance &amp; Fast-Track Pitch
+            {t("submitPitchLabel")}
           </label>
           <textarea
             id="significancePitch"
@@ -246,7 +245,8 @@ export default function SubmitPage() {
               htmlFor="coAuthors"
               className="mb-1.5 block text-sm font-medium text-slate-700"
             >
-              Co-Authors <span className="text-slate-400 font-normal">(optional)</span>
+              {t("submitCoAuthorsLabel")}{" "}
+              <span className="text-slate-400 font-normal">({t("optional")})</span>
             </label>
             <input
               id="coAuthors"
@@ -262,8 +262,8 @@ export default function SubmitPage() {
               htmlFor="orcid"
               className="mb-1.5 block text-sm font-medium text-slate-700"
             >
-              Corresponding Author ORCID{" "}
-              <span className="text-slate-400 font-normal">(optional)</span>
+              {t("submitOrcidLabel")}{" "}
+              <span className="text-slate-400 font-normal">({t("optional")})</span>
             </label>
             <input
               id="orcid"
@@ -278,7 +278,7 @@ export default function SubmitPage() {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Manuscript File (PDF or DOCX, max 25 MB)
+            {t("submitFileLabel")}
           </label>
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition hover:border-blue-500 hover:bg-blue-50/30">
             <Upload className="h-6 w-6 text-slate-400 mb-2" />
@@ -288,14 +288,9 @@ export default function SubmitPage() {
                 <span className="text-slate-500">({formatBytes(file.size)})</span>
               </div>
             ) : (
-              <div className="text-sm text-slate-600">
-                Click to select a <strong>.pdf</strong> or <strong>.docx</strong>{" "}
-                manuscript
-              </div>
+              <div className="text-sm text-slate-600">{t("submitFileDrop")}</div>
             )}
-            <p className="mt-1 text-xs text-slate-400">
-              Stored privately. Magic-byte verified on upload.
-            </p>
+            <p className="mt-1 text-xs text-slate-400">{t("submitFileHint")}</p>
             <input
               type="file"
               accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -312,16 +307,16 @@ export default function SubmitPage() {
             onClick={(e) => submitForm(false, e)}
             className="btn-secondary"
           >
-            Save as Draft
+            {t("submitSaveDraft")}
           </button>
           <button type="submit" disabled={loading} className="btn-primary">
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Processing...
+                {t("submitProcessing")}
               </>
             ) : (
-              "Submit Fast-Track"
+              t("submitFinalize")
             )}
           </button>
         </div>

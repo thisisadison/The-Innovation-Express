@@ -17,9 +17,11 @@ import { getJournalName, JOURNALS } from "@/lib/journals";
 import {
   EDITOR_TRIAGE_TARGETS,
   getStatusBadgeClass,
-  getStatusLabel,
   type EditorTriageTarget,
 } from "@/lib/submissions/state";
+import { useI18n } from "@/components/I18nProvider";
+import { getLocalizedStatusLabel } from "@/lib/i18n/translations";
+import { TranslateButton } from "@/components/TranslateButton";
 import type { SubmissionStatus } from "@/db/schema";
 import { formatDateTime } from "@/lib/utils";
 
@@ -54,6 +56,7 @@ interface DomainRequestRow {
 
 export default function EditorPage() {
   const router = useRouter();
+  const { lang, t } = useI18n();
   const [tab, setTab] = useState<"submissions" | "domains">("submissions");
   const [submissions, setSubmissions] = useState<QueueSubmission[]>([]);
   const [domainRequests, setDomainRequests] = useState<DomainRequestRow[]>([]);
@@ -63,6 +66,12 @@ export default function EditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [translatedPitchMap, setTranslatedPitchMap] = useState<
+    Record<string, string | null>
+  >({});
+  const [translatedTitleMap, setTranslatedTitleMap] = useState<
+    Record<string, string | null>
+  >({});
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -116,7 +125,7 @@ export default function EditorPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Triage failed.");
+      if (!res.ok) throw new Error(data.error || "Unable to save decision.");
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -149,7 +158,7 @@ export default function EditorPage() {
 
   async function handlePurgeFile(sub: QueueSubmission) {
     const confirmed = window.confirm(
-      `Remove the manuscript file "${sub.manuscriptFilename}" from storage to free space?\n\nThe submission record and triage history will be kept.`
+      `Remove the manuscript file "${sub.manuscriptFilename}" from storage to free space?\n\nThe submission record and review history will be kept.`
     );
     if (!confirmed) return;
 
@@ -199,7 +208,7 @@ export default function EditorPage() {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading editorial queue...
+        {t("editorLoading")}
       </div>
     );
   }
@@ -208,12 +217,9 @@ export default function EditorPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="mb-6">
         <h1 className="font-serif text-3xl font-bold text-navy-900">
-          Editorial Triage Queue
+          {t("editorTitle")}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Review verified institutional submissions and approve pending research
-          domains.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t("editorSub")}</p>
       </div>
 
       {error && (
@@ -232,7 +238,7 @@ export default function EditorPage() {
               : "border-transparent text-slate-500 hover:text-navy-900"
           }`}
         >
-          Submissions ({submissions.length})
+          {t("editorTabSubmissions")} ({submissions.length})
         </button>
         <button
           onClick={() => setTab("domains")}
@@ -242,7 +248,7 @@ export default function EditorPage() {
               : "border-transparent text-slate-500 hover:text-navy-900"
           }`}
         >
-          Pending Domain Requests
+          {t("editorTabDomains")}
           {pendingDomainCount > 0 && (
             <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">
               {pendingDomainCount}
@@ -259,20 +265,20 @@ export default function EditorPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="">All statuses</option>
-              <option value="IN_TRIAGE">In Triage</option>
-              <option value="FAST_TRACKED">Fast-Tracked</option>
-              <option value="TRANSFER">Transfer</option>
-              <option value="STANDARD_TRACK">Standard Track</option>
-              <option value="DECLINED">Declined</option>
-              <option value="DRAFT">Draft</option>
+              <option value="">{t("editorAllStatuses")}</option>
+              <option value="IN_TRIAGE">{getLocalizedStatusLabel("IN_TRIAGE", lang)}</option>
+              <option value="FAST_TRACKED">{getLocalizedStatusLabel("FAST_TRACKED", lang)}</option>
+              <option value="TRANSFER">{getLocalizedStatusLabel("TRANSFER", lang)}</option>
+              <option value="STANDARD_TRACK">{getLocalizedStatusLabel("STANDARD_TRACK", lang)}</option>
+              <option value="DECLINED">{getLocalizedStatusLabel("DECLINED", lang)}</option>
+              <option value="DRAFT">{getLocalizedStatusLabel("DRAFT", lang)}</option>
             </select>
             <select
               className="input-field max-w-[260px]"
               value={journalFilter}
               onChange={(e) => setJournalFilter(e.target.value)}
             >
-              <option value="">All journals</option>
+              <option value="">{t("editorAllJournals")}</option>
               {JOURNALS.map((j) => (
                 <option key={j.slug} value={j.slug}>
                   {j.name}
@@ -284,7 +290,7 @@ export default function EditorPage() {
           <div className="space-y-4">
             {submissions.length === 0 ? (
               <div className="card p-10 text-center text-sm text-slate-500">
-                No submissions match the selected filters.
+                {t("editorNoMatches")}
               </div>
             ) : (
               submissions.map((sub) => (
@@ -298,7 +304,7 @@ export default function EditorPage() {
                         <span
                           className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(sub.status)}`}
                         >
-                          {getStatusLabel(sub.status)}
+                          {getLocalizedStatusLabel(sub.status, lang)}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
                           <ShieldCheck className="h-3 w-3" />
@@ -310,13 +316,25 @@ export default function EditorPage() {
                           href={`/submissions/${sub.id}`}
                           className="hover:underline"
                         >
-                          {sub.title}
+                          {translatedTitleMap[sub.id] ?? sub.title}
                         </Link>
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
                         {sub.authorName} ({sub.authorEmail}) &bull;{" "}
                         {formatDateTime(sub.submittedAt || sub.createdAt)}
                       </p>
+                      <div className="mt-2">
+                        <TranslateButton
+                          text={sub.title}
+                          isTranslated={Boolean(translatedTitleMap[sub.id])}
+                          onTranslated={(val) =>
+                            setTranslatedTitleMap((prev) => ({
+                              ...prev,
+                              [sub.id]: val,
+                            }))
+                          }
+                        />
+                      </div>
                     </div>
                     <div className="flex flex-wrap shrink-0 items-center gap-2">
                       {sub.manuscriptFilename && (
@@ -326,7 +344,7 @@ export default function EditorPage() {
                             className="btn-secondary text-xs"
                           >
                             <Download className="h-3.5 w-3.5" />
-                            Download PDF/DOCX
+                            {t("editorDownloadBtn")}
                           </a>
                           <button
                             disabled={busyId === sub.id}
@@ -335,7 +353,7 @@ export default function EditorPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-medium text-amber-800 shadow-sm transition hover:bg-amber-50 disabled:opacity-50"
                           >
                             <FileX2 className="h-3.5 w-3.5" />
-                            Purge File
+                            {t("editorPurgeBtn")}
                           </button>
                         </>
                       )}
@@ -346,22 +364,36 @@ export default function EditorPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-medium text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Delete
+                        {t("editorDeleteBtn")}
                       </button>
                     </div>
                   </div>
 
-                  <p className="text-sm text-slate-700 rounded-lg bg-slate-50 border border-slate-200 p-3">
-                    <span className="font-semibold text-navy-900">Pitch: </span>
-                    {sub.significancePitch}
-                  </p>
+                  <div className="text-sm text-slate-700 rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2">
+                    <p>
+                      <span className="font-semibold text-navy-900">
+                        {t("editorPitchLabel")}{" "}
+                      </span>
+                      {translatedPitchMap[sub.id] ?? sub.significancePitch}
+                    </p>
+                    <TranslateButton
+                      text={sub.significancePitch}
+                      isTranslated={Boolean(translatedPitchMap[sub.id])}
+                      onTranslated={(val) =>
+                        setTranslatedPitchMap((prev) => ({
+                          ...prev,
+                          [sub.id]: val,
+                        }))
+                      }
+                    />
+                  </div>
 
                   {sub.status !== "DRAFT" && (
                     <div className="flex flex-col gap-3 pt-2 border-t border-slate-100">
                       <input
                         type="text"
                         className="input-field text-xs"
-                        placeholder="Optional editorial triage notes..."
+                        placeholder={t("editorNotesPlaceholder")}
                         value={notesMap[sub.id] ?? sub.triageNotes ?? ""}
                         onChange={(e) =>
                           setNotesMap((prev) => ({
@@ -384,7 +416,7 @@ export default function EditorPage() {
                                   : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                           >
-                            {getStatusLabel(target)}
+                            {getLocalizedStatusLabel(target, lang)}
                           </button>
                         ))}
                       </div>
@@ -399,7 +431,7 @@ export default function EditorPage() {
         <div className="space-y-3">
           {domainRequests.length === 0 ? (
             <div className="card p-10 text-center text-sm text-slate-500">
-              No institutional domain requests yet.
+              {t("editorNoDomainReqs")}
             </div>
           ) : (
             domainRequests.map((req) => (
@@ -428,7 +460,7 @@ export default function EditorPage() {
                     {req.institutionClaimed}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Requested by {req.userName} ({req.userEmail}) &bull;{" "}
+                    {t("editorRequestedBy")} {req.userName} ({req.userEmail}) &bull;{" "}
                     {formatDateTime(req.createdAt)}
                   </p>
                   {req.evidenceUrl && (
@@ -452,7 +484,7 @@ export default function EditorPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approve &amp; Allowlist
+                      {t("editorApproveBtn")}
                     </button>
                     <button
                       disabled={busyId === req.id}
@@ -460,7 +492,7 @@ export default function EditorPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Reject
+                      {t("editorRejectBtn")}
                     </button>
                   </div>
                 )}

@@ -41,7 +41,7 @@ export async function POST(
   const parsed = triageSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Invalid triage decision." },
+      { error: "Invalid review decision." },
       { status: 400 }
     );
   }
@@ -98,7 +98,7 @@ export async function POST(
   } catch (err) {
     console.error("POST /api/editor/submissions/[id]/triage error:", err);
     return NextResponse.json(
-      { error: "Unable to save triage decision." },
+      { error: "Unable to save review decision." },
       { status: 500 }
     );
   }

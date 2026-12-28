@@ -2,20 +2,21 @@
 
 Fast-track, institutional-email-verified research paper submission platform for **The Innovation** journal family (*The Innovation*, *The Innovation Astronomy*, and sister journals).
 
-## Architecture (Dual-Target: Docker Node + \$0 Cloudflare Workers)
+## Architecture (Dual-Target: Docker Node + $0 Cloudflare Workers)
 
 - **Framework:** Next.js 15 (App Router, TypeScript), React 19, Tailwind CSS v3
+- **Bilingual EN / 简体中文:** Curated UI dictionary (`src/lib/i18n/translations.ts`) with top-bar `EN | 中文` toggle, plus on-demand EN ↔ 中文 translation for titles, abstracts, pitches, and editorial notes via `POST /api/translate` (uses free MyMemory API by default, or DeepL if `DEEPL_API_KEY` is set)
 - **Database:** PostgreSQL via **Drizzle ORM**
   - `DATABASE_DRIVER=pg` for local Homebrew PostgreSQL / Docker Compose
   - `DATABASE_DRIVER=neon` (`@neondatabase/serverless` HTTP driver) for **Cloudflare Workers + Neon**
-- **Auth & Sessions:** `node:crypto` `scrypt` password hashing (zero native C++ addons) + opaque SHA-256-hashed session cookies stored in Postgres `sessions`
+- **Auth, Account & Sessions:** `node:crypto` `scrypt` password hashing (zero native C++ addons) + opaque SHA-256-hashed session cookies stored in Postgres `sessions`, plus **`/account`** (profile editing, language preference, password change, and active session revocation across other devices)
 - **RBAC:** Server-side `AUTHOR`, `EDITOR`, `ADMIN` guards on every API route
 - **3-Tier Institutional Email Verification:**
   - **Green (`ALLOW`):** Pre-seeded academic TLDs (`.edu`, `.edu.cn`, `.ac.cn`, `.ac.uk`, etc.) + major observatories/CAS/universities (`nao.cas.cn`, `pmo.ac.cn`, `eso.org`, `nasa.gov`, `cern.ch`, `ox.ac.uk`, `mit.edu`, etc.)
   - **Amber (`PENDING_REVIEW`):** Unknown non-free domains can verify OTP and request 1-click editorial approval
   - **Red (`BLOCK`):** Personal webmail (`gmail`, `qq`, `163`, `outlook`, etc.) and disposable domains are blocked **before spending any email quota**
-- **Email Quota Guard:** Atomic Postgres daily counter (`email_quota_daily`, default `90/day`) + per-email cooldown (`60s`), per-email hourly cap (`5/hr`), and per-IP cap (`10/hr`) + optional Cloudflare Turnstile
-- **Private Manuscript Storage:** Pluggable `local` (magic-byte verified PDF/DOCX, max 25 MB) or `s3` (Cloudflare R2 / AWS S3 / MinIO pre-signed PUT/GET URLs)
+- **Email Quota Guard & Security:** Atomic Postgres daily counter (`email_quota_daily`), per-email cooldown (`60s`), per-email hourly cap (`5/hr`), per-IP cap (`10/hr`), CSP/HSTS headers, and Cloudflare Turnstile widget support
+- **Private Manuscript Storage & Housekeeping:** Pluggable `local` (25 MB max), `cloudflare-kv` (1 GB free, 15 MB max), or `s3` (Cloudflare R2 / AWS S3 / Backblaze B2, 25 MB max) — magic-byte verified PDF/DOCX, plus **`ADMIN` + `EDITOR`-only Purge File & Delete** controls with full audit logging
 - **Stage-2 Hook:** `src/lib/screening.ts` reserves the `SUBMITTED -> SCREENING -> IN_TRIAGE` seam for future automated plausibility checks ("no turning oil into water") and Innovation Dashboard AI/Ethics integration
 
 ---
@@ -70,7 +71,7 @@ Demo accounts (only created when `SEED_DEMO_USERS=true`):
 
 ---
 
-## Production Deployment (\$0, Zero-Card Stack: Cloudflare Workers + KV + Neon + Brevo)
+## Production Deployment ($0, Zero-Card Stack: Cloudflare Workers + KV + Neon + Brevo)
 
 No credit card required anywhere.
 
@@ -116,7 +117,10 @@ No credit card required anywhere.
 |---|---|
 | `npm run dev` | Start Next.js dev server |
 | `npm run typecheck` | Run TypeScript check (`tsc --noEmit`) |
-| `npm test` | Run automated Vitest suite |
-| `npm run build` | Production standalone build |
+| `npm test` | Run automated Vitest suite (31 tests) |
+| `npm run build` | Production Node/Docker standalone build |
+| `npm run build:cf` | OpenNext Cloudflare Workers build |
+| `npm run deploy:cf` | Build and deploy to Cloudflare Workers |
 | `npm run db:push` | Push Drizzle schema to PostgreSQL |
 | `npm run db:seed` | Idempotently seed domains (+ optional demo users) |
+| `npm run admin:create` | Safely create/update a production `ADMIN` or `EDITOR` account |

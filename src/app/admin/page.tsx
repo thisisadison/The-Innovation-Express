@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Mail, Plus, Shield, Trash2 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { useI18n } from "@/components/I18nProvider";
 
 interface AdminOverview {
   runtime: {
@@ -45,6 +46,7 @@ interface AdminOverview {
 
 export default function AdminPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +126,7 @@ export default function AdminPage() {
     return (
       <div className="flex items-center justify-center py-24 text-slate-500">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading admin console...
+        {t("adminLoading")}
       </div>
     );
   }
@@ -149,11 +151,9 @@ export default function AdminPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl font-bold text-navy-900">
-            Admin Console
+            {t("adminTitle")}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Email quota guard, RBAC roles, institutional domain rules, and audit logs.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{t("adminSub")}</p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           <span className="rounded-md bg-slate-100 border border-slate-200 px-2.5 py-1 font-mono text-slate-700">
@@ -180,11 +180,11 @@ export default function AdminPage() {
           <div className="flex items-center gap-2">
             <Mail className="h-5 w-5 text-blue-600" />
             <h2 className="font-semibold text-navy-900">
-              Daily Email Quota Guard ({data.quota.dayUtc} UTC)
+              {t("adminQuotaTitle")} ({data.quota.dayUtc} UTC)
             </h2>
           </div>
           <span className="text-sm font-semibold text-navy-900">
-            {data.quota.sentCount} / {data.quota.dailyLimit} sent
+            {data.quota.sentCount} / {data.quota.dailyLimit} {t("adminQuotaSent")}
           </span>
         </div>
         <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
@@ -200,8 +200,7 @@ export default function AdminPage() {
           />
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          {data.quota.remaining} verification emails remaining today before atomic
-          free-tier protection triggers HTTP 503.
+          {data.quota.remaining} {t("adminQuotaRemaining")}
         </p>
       </section>
 
@@ -209,7 +208,7 @@ export default function AdminPage() {
       <section className="card p-6 space-y-5">
         <h2 className="font-semibold text-navy-900 flex items-center gap-2">
           <Shield className="h-5 w-5 text-navy-900" />
-          Institutional Domain Rules ({data.domains.length})
+          {t("adminDomainsTitle")} ({data.domains.length})
         </h2>
 
         <form
@@ -226,7 +225,7 @@ export default function AdminPage() {
           <input
             required
             className="input-field sm:col-span-1"
-            placeholder="Institution name"
+            placeholder={t("adminThInstitution")}
             value={newInst}
             onChange={(e) => setNewInst(e.target.value)}
           />
@@ -235,8 +234,8 @@ export default function AdminPage() {
             value={newTier}
             onChange={(e) => setNewTier(e.target.value as "ALLOW" | "BLOCK")}
           >
-            <option value="ALLOW">ALLOW (Green)</option>
-            <option value="BLOCK">BLOCK (Red)</option>
+            <option value="ALLOW">{t("adminAllowOpt")}</option>
+            <option value="BLOCK">{t("adminBlockOpt")}</option>
           </select>
           <select
             className="input-field"
@@ -247,12 +246,12 @@ export default function AdminPage() {
               )
             }
           >
-            <option value="EXACT_OR_SUBDOMAIN">Exact / Subdomain</option>
-            <option value="SUFFIX">TLD Suffix</option>
+            <option value="EXACT_OR_SUBDOMAIN">{t("adminExactOpt")}</option>
+            <option value="SUFFIX">{t("adminSuffixOpt")}</option>
           </select>
           <button type="submit" className="btn-primary">
             <Plus className="h-4 w-4" />
-            Save Rule
+            {t("adminSaveRule")}
           </button>
         </form>
 
@@ -260,11 +259,13 @@ export default function AdminPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 sticky top-0">
               <tr>
-                <th className="px-4 py-2 font-semibold">Domain</th>
-                <th className="px-4 py-2 font-semibold">Institution</th>
-                <th className="px-4 py-2 font-semibold">Tier</th>
-                <th className="px-4 py-2 font-semibold">Source</th>
-                <th className="px-4 py-2 font-semibold text-right">Action</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThDomain")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThInstitution")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThTier")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThSource")}</th>
+                <th className="px-4 py-2 font-semibold text-right">
+                  {t("adminThAction")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -305,16 +306,16 @@ export default function AdminPage() {
       {/* Users RBAC */}
       <section className="card p-6 space-y-4">
         <h2 className="font-semibold text-navy-900">
-          Users &amp; RBAC Roles ({data.users.length})
+          {t("adminUsersTitle")} ({data.users.length})
         </h2>
         <div className="overflow-x-auto border border-slate-200 rounded-lg">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                <th className="px-4 py-2 font-semibold">User</th>
-                <th className="px-4 py-2 font-semibold">Domain Status</th>
-                <th className="px-4 py-2 font-semibold">Role</th>
-                <th className="px-4 py-2 font-semibold">Joined</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThUser")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThDomainStatus")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThRole")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThJoined")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -356,14 +357,14 @@ export default function AdminPage() {
 
       {/* Audit Logs */}
       <section className="card p-6 space-y-4">
-        <h2 className="font-semibold text-navy-900">Recent Audit Logs</h2>
+        <h2 className="font-semibold text-navy-900">{t("adminAuditTitle")}</h2>
         <div className="max-h-72 overflow-y-auto border border-slate-200 rounded-lg">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 sticky top-0">
               <tr>
-                <th className="px-4 py-2 font-semibold">Time</th>
-                <th className="px-4 py-2 font-semibold">Action</th>
-                <th className="px-4 py-2 font-semibold">Target</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThTime")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThAction")}</th>
+                <th className="px-4 py-2 font-semibold">{t("adminThTarget")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
