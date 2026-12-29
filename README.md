@@ -3,7 +3,7 @@
 Fast-track, institutional-email-verified research paper submission portal for all 15 journals in *The Innovation* journal
 family (*The Innovation*, *The Innovation Astronomy*, and 13 sister journals). Authors with a verified university,
 observatory, or institute email pitch manuscripts directly to editors, and the same Next.js 15 app runs on Cloudflare
-Workers + Neon + KV at \$0/month or in Docker with Node and PostgreSQL.
+Workers + Neon + KV at $0/month or in Docker with Node and PostgreSQL.
 
 ## Architecture
 
@@ -28,12 +28,11 @@ with a magic-byte-checked file, and editors route it from the review queue. To c
   MyMemory by default, or DeepL if `DEEPL_API_KEY` is set; rate-limited to 30 requests / 10 minutes).
 - **Confidential manuscripts & quota guard.** Uploaded `.pdf` and `.docx` files are magic-byte verified, stored
   privately, and served only through authenticated, audited downloads. Atomic SQL counters enforce the daily email cap
-  (`250`/day), OTP attempt limits, per-email cooldown (`60s`), per-email hourly cap (`5/hr`), and per-IP cap (`10/hr`).
+  (`EMAIL_DAILY_QUOTA`: `250`/day in `wrangler.jsonc`, `90`/day default), OTP attempt limits, per-email cooldown (`60s`), per-email hourly cap (`5/hr`), and per-IP cap (`10/hr`).
 - **Search, pagination, actor audit logs & housekeeping.** Server-side search and pagination keep `/dashboard`,
-  `/editor`, and `/admin` fast as records grow. Audit logs `LEFT JOIN` `users` so the Admin Console and CSV export
-  (`?format=csv`) show actor name, email, and role alongside `actor_id`. `/admin` adds a storage usage meter and
-  one-click housekeeping (`PRUNE_EXPIRED_AUTH`, `PURGE_OLD_FILES`, `PRUNE_OLD_AUDIT_LOGS`), while `/editor` defaults to
-  Active submissions and lets editors and admins **Purge File** or **Delete**.
+  `/editor`, and `/admin` fast as records grow. Audit logs resolve each actor's name, email, and role in both the Admin
+  Console and CSV export (`?format=csv`), while `/admin` and `/editor` provide storage visibility, retention
+  housekeeping, and file-purge controls (see below).
 - **Stage-2 hook.** `src/lib/screening.ts` reserves the `SUBMITTED -> SCREENING -> IN_TRIAGE` seam for future
   automated plausibility checks and integration with
   [The Innovation Dashboard](https://github.com/thisisadison/The-Innovation-Project).
@@ -58,7 +57,6 @@ innovation-express/
 │   │   ├── submissions/[id]/        # Submission detail & private download
 │   │   ├── submit/                  # New Fast-Track submission form
 │   │   ├── api/                     # account/, admin/, auth/, domains/, editor/, health/, submissions/, translate/
-│   │   ├── globals.css              # Tailwind base/utilities + @layer components styles
 │   │   ├── layout.tsx               # Root layout, icons, AppShell + I18nProvider
 │   │   └── page.tsx                 # LoginForm (signed out) / PortalHome (signed in)
 │   ├── components/                  # AppShell, Footer, I18nProvider, LoginForm, PaginationBar,
@@ -151,7 +149,7 @@ Demo accounts (only created when `SEED_DEMO_USERS=true`):
 - **Editor:** `editor@the-innovation.org` / `ChangeMeEditor!2026`
 - **Author:** `author@nao.cas.cn` / `ChangeMeAuthor!2026`
 
-**Production (\$0, zero-card stack: Cloudflare Workers + KV + Neon + Brevo)**
+**Production ($0, zero-card stack: Cloudflare Workers + KV + Neon + Brevo)**
 
 1. **Neon PostgreSQL** (Singapore `ap-southeast-1`, 500 MB free, no card): push the schema and seed domains with the
    **direct** URL, then create your real Admin account:
@@ -177,8 +175,8 @@ Demo accounts (only created when `SEED_DEMO_USERS=true`):
    Paste the returned `id` into `wrangler.jsonc` under `kv_namespaces[0].id`.
 
 3. **Brevo** (300 emails/day free, no card) or **Resend** (100/day): create an API key (`BREVO_API_KEY` or
-   `RESEND_API_KEY`). For reliable delivery to university inboxes (`.edu`, `.edu.cn`, `.ac.cn`), verify your journal
-   domain's SPF, DKIM, and DMARC DNS records.
+   `RESEND_API_KEY`). Set `vars.EMAIL_FROM` in `wrangler.jsonc` to your verified sending address; for reliable delivery
+   to university inboxes (`.edu`, `.edu.cn`, `.ac.cn`), verify your journal domain's SPF, DKIM, and DMARC DNS records.
 
 4. **Upload secrets & deploy:**
 
@@ -225,7 +223,7 @@ secrets, and run `npm run deploy:cf` — no code changes needed.
   (`PRUNE_EXPIRED_AUTH`), PDFs on resolved submissions older than 30 days (`PURGE_OLD_FILES`, batch of 50), and audit
   logs older than 90 days (`PRUNE_OLD_AUDIT_LOGS` — export CSV first).
 
-Free-tier scaling ceilings (all hard-capped at \$0 with no surprise charges):
+Free-tier scaling ceilings (all hard-capped at $0 with no surprise charges):
 
 | Component | Free-tier limit | What happens at the limit |
 |---|---|---|
@@ -233,19 +231,6 @@ Free-tier scaling ceilings (all hard-capped at \$0 with no surprise charges):
 | Workers KV (`MANUSCRIPTS_KV`) | 1 GB total (~100–200 papers), 15 MB app cap/file, 1,000 writes/day | First ceiling reached; purge resolved files or switch `STORAGE_PROVIDER=s3` |
 | Neon PostgreSQL | 500 MB storage, ~190 active compute hrs/month, auto-suspends after ~5 min idle | ~0.5–1s cold wake; pauses if monthly active compute hrs run out |
 | Brevo email | 300 emails/day (app hard-caps at `EMAIL_DAILY_QUOTA=250`/day) | App stops cleanly before Brevo rejects sends; verify journal DNS for `.edu` delivery |
-
-## Handover & operations
-
-- **Sender email & DNS (`wrangler.jsonc`).** Change `vars.EMAIL_FROM` from the temporary address
-  (`thisisadison@gmail.com`) to a verified journal sender (e.g. `noreply@the-innovation.org`) after configuring SPF,
-  DKIM, and DMARC records in Brevo or Resend.
-- **API keys & accounts.** Rotate/revoke any Brevo or Resend key created on a personal account and replace it via
-  `npx wrangler secret put BREVO_API_KEY`. Transfer the Cloudflare account, Neon project, and GitHub repo to company
-  accounts with 2FA enabled (or re-bind a new `MANUSCRIPTS_KV` namespace and re-upload secrets). Run
-  `npx wrangler logout` on the departing developer's laptop.
-- **Admins & secrets hygiene.** Promote a permanent colleague to `ADMIN` in `/admin` (or with `npm run admin:create`)
-  and remove temporary test accounts if no longer needed. Keep `.env.local` and `.dev.vars` untracked; never commit
-  real keys into `.env.example` or `wrangler.jsonc`.
 
 ## Update & deploy
 
@@ -265,9 +250,8 @@ Windows).
 | `DATABASE_URL is not configured` | Copy `.env.example` to `.env.local` and set `DATABASE_URL`. Both `drizzle.config.ts` and `seed.ts` read `.env.local` first. |
 | `esbuild` error (`system error -88`) on macOS | Run `npm install` again — `package.json` pins `"overrides": { "esbuild": "^0.25.4" }` to fix older `drizzle-kit` binaries. |
 | OTP email never arrives | Locally, check the server terminal (`EMAIL_PROVIDER=console`) or Mailpit (`http://localhost:8025`). In prod, check the quota bar in `/admin`, Spam folder, and sender DNS. |
-| HTTP `503` on registration / reset | Daily email quota guard (`EMAIL_DAILY_QUOTA`, default `250`) was reached. Resets at `00:00 UTC`. |
+| HTTP `503` on registration / reset | Daily email quota guard (`EMAIL_DAILY_QUOTA`, `250` in `wrangler.jsonc` / `90` default) was reached. Resets at `00:00 UTC`. |
 | Upload rejected for size | Cloudflare KV mode caps uploads at **15 MB** (`local` and `s3` allow **25 MB**). Compress the PDF or switch to `s3`. |
-| Search bars or filters look condensed | Hard-refresh (`Cmd + Shift + R`) to clear cached CSS after deploying the `@layer components` fix in `src/app/globals.css`. |
 | First request after idle takes ~1s | Normal — Neon free tier auto-suspends after ~5 minutes idle and wakes quickly on the next query. |
 
 ## Running tests
